@@ -1,0 +1,12 @@
+# Conectores: se marcan con is_connector y no se entrenan en la v1. Editable.
+a al ante bajo con contra de del desde durante en entre hacia hasta mediante para por según sin sobre tras
+el la los las lo un una unos unas
+y e o u ni que si no pero sino mas aunque porque pues como cuando donde mientras
+yo tú él ella ello ellos ellas nosotros vosotros usted ustedes me te se nos os le les mí ti sí
+mi tu su mis tus sus nuestro nuestra nuestros nuestras
+este esta esto estos estas ese esa eso esos esas aquel aquella aquello aquellos aquellas
+quien quienes cual cuales cuyo cuya cuyos cuyas qué quién cuál cómo cuándo dónde
+muy más menos ya también tampoco así tan tanto entonces además
+ser es somos son era eran fue fueron fuera fueran sido siendo sea sean será serán sería serían
+haber he has hemos ha han había habías habíamos habían hay hubo hubiera hubieran habrá habrán habría habrían haya hayan
+estar está están estaba estaban estuvo

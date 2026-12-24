@@ -1,0 +1,12 @@
+# Palabras que NO se agregan aunque sean frecuentes y no estén en palabras_es.txt. Editable.
+# Solo afecta a las agregadas: nunca quita palabras de tu lista.
+# inglés
+the of and in on at to for from by with is was are were be been an it its as or not this that his her he she they you we my your our
+# francés
+le les des du et un une dans sur pour par avec au aux est qui ce cette
+# alemán
+der die das und von den dem im mit zu ein eine für auf ist
+# italiano, portugués, catalán, latín
+il di della del dei delle degli gli che per da do dos das em na no nas nos ao com um uma os els amb et ex
+# unidades y abreviaturas
+km cm mm kg hz khz mhz ghz etc vol pp ed núm nº isbn issn doi pdf html http https www org jpg png svg px

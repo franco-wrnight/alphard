@@ -1,0 +1,13 @@
+# Binarios (sin extensión, junto a su fuente)
+/src/main
+/src/train
+/src/explore
+/src/test_vector
+/src/test_training
+*.o
+
+# Datos generados: se rehacen con scripts/ y src/
+/models/
+/src/embeddings.txt
+
+__pycache__/
