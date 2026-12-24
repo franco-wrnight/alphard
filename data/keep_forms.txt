@@ -1,0 +1,6 @@
+# Formas que conservan su propio vector aunque la tabla las una a otra palabra. Editable.
+hija hermana tía abuela nieta sobrina prima esposa novia suegra nuera cuñada viuda niña muchacha chica señora
+amiga vecina reina princesa duquesa condesa emperatriz marquesa diosa santa monja sacerdotisa heroína
+actriz escritora poetisa pintora escultora cantante bailarina profesora maestra doctora médica enfermera abogada
+científica política presidenta ministra alcaldesa directora jueza reportera periodista jugadora campeona
+gata perra vaca yegua leona gallina oveja

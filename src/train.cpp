@@ -12,6 +12,7 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include "sampler.hpp"
 #include "training.hpp"
 
 struct WordInfo {
@@ -63,29 +64,19 @@ int main(int argc, char** argv) {
     for (const auto& w : vocab) if (!w.is_connector) total += static_cast<double>(w.count);
 
     // keep: probabilidad de conservar cada aparición (las muy frecuentes se saltan a menudo).
-    // weights: probabilidad de salir como ejemplo negativo, count^0.75.
     std::vector<float> keep(vocab.size(), 0.0f);
-    std::vector<double> weights(vocab.size(), 0.0);
+    std::vector<std::uint64_t> counts(vocab.size());
+    std::vector<bool> is_connector(vocab.size());
     for (std::size_t i = 0; i < vocab.size(); ++i) {
+        counts[i] = vocab[i].count;
+        is_connector[i] = vocab[i].is_connector;
         if (vocab[i].is_connector) continue;
         const double f = static_cast<double>(vocab[i].count) / total;
         keep[i] = static_cast<float>(std::min(1.0, std::sqrt(kSubsample / f) + kSubsample / f));
-        weights[i] = std::pow(static_cast<double>(vocab[i].count), 0.75);
     }
 
-    // PROVISIONAL: aquí irá la pieza de Franco (elegir palabras negativas).
-    std::vector<std::int32_t> negatives(20'000'000);
-    {
-        double sum = 0, acc = 0;
-        for (double w : weights) sum += w;
-        std::size_t word = 0;
-        acc = weights[0];
-        for (std::size_t i = 0; i < negatives.size(); ++i) {
-            const double at = (static_cast<double>(i) + 0.5) / static_cast<double>(negatives.size()) * sum;
-            while (acc < at && word + 1 < weights.size()) acc += weights[++word];
-            negatives[i] = static_cast<std::int32_t>(word);
-        }
-    }
+    // Tabla de negativos de Franco: cada palabra ocupa una parte proporcional a count^0.75.
+    const std::vector<std::int32_t> negatives = build_negative_table(counts, is_connector, 20'000'000);
 
     std::vector<float> center(vocab.size() * dim), context(vocab.size() * dim, 0.0f);
     {

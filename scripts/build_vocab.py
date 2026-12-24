@@ -41,6 +41,7 @@ def main():
     ap.add_argument("--min-count", type=int, default=20)
     ap.add_argument("--extra-min", type=int, default=1000)
     ap.add_argument("--excluded", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "excluded.txt"))
+    ap.add_argument("--keep", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "keep_forms.txt"))
     a = ap.parse_args()
 
     counts = {}
@@ -50,6 +51,8 @@ def main():
             counts[w] = int(n)
     with open(a.words, encoding="utf-8") as f:
         words = {line.split()[0] for line in f if line.strip()}
+    with open(a.keep, encoding="utf-8") as f:
+        words |= {w for line in f if not line.startswith("#") for w in line.split()}
     with open(a.connectors, encoding="utf-8") as f:
         connectors = {w for line in f if not line.startswith("#") for w in line.split()}
     with open(a.excluded, encoding="utf-8") as f:
