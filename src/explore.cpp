@@ -1,15 +1,20 @@
 // Explora vectores entrenados.
 // Uso: ./explore vectors.txt [eval_pairs.txt eval_analogies.txt]
-// Comandos: nearest A | analogy A B C  (A es a B como C es a ?) | cosine A B | exit
+// Comandos: nearest A | analogy A B C  (A es a B como C es a ?) | cosine A B
+//           status | set NOMBRE VALOR | reset | exit
+// El ánimo se guarda en mood.txt, junto al archivo de vectores.
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <random>
 #include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "mood.hpp"
+#include "mood_io.hpp"
 
 struct Model {
     std::vector<std::string> words;
@@ -82,6 +87,43 @@ void evaluate(const Model& m, const char* name, const std::string& pairs, const 
               << ", entre 5 " << five << "/" << as.size() << " (faltan " << ma << ")\n";
 }
 
+// PROVISIONAL: aquí irá choice.hpp de Franco (Tarea 4).
+std::vector<double> provisional_softmax(const std::vector<double>& scores, double temperature) {
+    const double top = *std::max_element(scores.begin(), scores.end());
+    std::vector<double> p(scores.size());
+    double sum = 0;
+    for (std::size_t i = 0; i < p.size(); ++i) sum += p[i] = std::exp((scores[i] - top) / temperature);
+    for (double& x : p) x /= sum;
+    return p;
+}
+
+// PROVISIONAL: aquí irá sample_without_replacement de Franco (Tarea 4).
+std::vector<std::size_t> provisional_sample(std::vector<double> probs, std::size_t k, std::mt19937& gen) {
+    std::vector<std::size_t> out;
+    while (out.size() < k) {
+        double sum = 0;
+        for (double x : probs) sum += x;
+        if (sum <= 0) break;
+        double u = std::uniform_real_distribution<double>(0.0, sum)(gen);
+        std::size_t i = 0;
+        while (i + 1 < probs.size() && (u >= probs[i] || probs[i] == 0)) u -= probs[i++];
+        out.push_back(i);
+        probs[i] = 0;
+    }
+    return out;
+}
+
+void show_status(const Mood& mood) {
+    for (std::size_t i = 0; i < kNeuroNames.size(); ++i) {
+        const double v = mood.get(static_cast<Neuro>(i));
+        const int bars = static_cast<int>(std::lround(v * 20));
+        std::cout << "  " << std::left << std::setw(14) << kNeuroNames[i] << std::string(static_cast<std::size_t>(bars), '#')
+                  << std::string(static_cast<std::size_t>(20 - bars), '.') << " " << std::fixed << std::setprecision(2) << v
+                  << std::defaultfloat << "\n";
+    }
+    std::cout << "  temperatura   " << std::fixed << std::setprecision(2) << mood.temperature() << std::defaultfloat << std::setprecision(6) << "\n";
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) { std::cerr << "Uso: ./explore vectors.txt [parejas analogias]\n"; return 1; }
     Model m;
@@ -110,11 +152,44 @@ int main(int argc, char** argv) {
         evaluate(m, "entrenado", argv[2], argv[3]);
     }
 
+    const std::string arg1 = argv[1];
+    const auto slash = arg1.find_last_of('/');
+    const std::string mood_path = (slash == std::string::npos ? std::string(".") : arg1.substr(0, slash)) + "/mood.txt";
+    Mood mood;
+    if (std::ifstream f(mood_path); f) {
+        if (load_mood(mood, f)) std::cout << "Ánimo recuperado de " << mood_path << "\n";
+        else std::cout << "No pude leer " << mood_path << ": empiezo sereno.\n";
+    }
+    auto save = [&] {
+        std::ofstream f(mood_path);
+        save_mood(mood, f);
+        if (!f) std::cerr << "No pude guardar " << mood_path << "\n";
+    };
+    std::mt19937 gen(std::random_device{}());
+
     while (std::cout << "> " && std::getline(std::cin, line)) {
         std::istringstream s(line);
         std::string cmd, w;
         s >> cmd;
+        if (cmd.empty()) continue;
         if (cmd == "exit") break;
+        mood.relax();   // PROVISIONAL: será mood.tick() (Tarea 3)
+        if (cmd == "status") { show_status(mood); continue; }
+        if (cmd == "reset") { mood = Mood{}; save(); std::cout << "Sereno otra vez.\n"; continue; }
+        if (cmd == "set") {
+            std::string name, extra;
+            double value;
+            const auto n = (s >> name) ? parse_neuro(name) : std::nullopt;
+            if (!n) { std::cout << "Nombres: dopamine serotonin noradrenaline acetylcholine\n"; continue; }
+            if (!(s >> value) || (s >> extra) || !(value >= 0.0 && value <= 1.0)) {
+                std::cout << "El valor debe ser un número entre 0 y 1.\n";
+                continue;
+            }
+            mood.set(*n, value);
+            save();
+            show_status(mood);
+            continue;
+        }
         std::vector<std::size_t> ids;
         bool ok = true;
         while (s >> w) {
@@ -125,13 +200,23 @@ int main(int argc, char** argv) {
         if (!ok) continue;
         if (cmd == "cosine" && ids.size() == 2) {
             std::cout << dot(m.vecs[ids[0]], m.vecs[ids[1]]) << "\n";
-        } else if ((cmd == "nearest" && ids.size() == 1) || (cmd == "analogy" && ids.size() == 3)) {
-            const auto q = ids.size() == 1 ? m.vecs[ids[0]] : analogy(m, ids[0], ids[1], ids[2]);
+        } else if (cmd == "nearest" && ids.size() == 1) {
+            // Los 30 más cercanos compiten; el ánimo decide cuán predecible es el sorteo.
+            const auto top = nearest(m, m.vecs[ids[0]], ids, 30);
+            std::vector<double> scores;
+            for (auto [score, i] : top) scores.push_back(score);
+            const auto picks = provisional_sample(provisional_softmax(scores, mood.temperature()), 8, gen);
+            std::cout << line << ":";
+            for (std::size_t k : picks) std::cout << " " << m.words[top[k].second] << "(" << std::round(top[k].first * 100) / 100 << ")";
+            std::cout << "\n";
+        } else if (cmd == "analogy" && ids.size() == 3) {
+            const auto q = analogy(m, ids[0], ids[1], ids[2]);
             std::cout << line << ":";
             for (auto [score, i] : nearest(m, q, ids, 8)) std::cout << " " << m.words[i] << "(" << std::round(score * 100) / 100 << ")";
             std::cout << "\n";
         } else {
-            std::cout << "Comandos: nearest A | analogy A B C | cosine A B | exit\n";
+            std::cout << "Comandos: nearest A | analogy A B C | cosine A B | status | set NOMBRE VALOR | reset | exit\n";
         }
     }
+    save();
 }
