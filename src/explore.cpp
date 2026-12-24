@@ -16,36 +16,7 @@
 #include "mood.hpp"
 #include "choice.hpp"
 #include "mood_io.hpp"
-
-struct Model {
-    std::vector<std::string> words;
-    std::vector<std::vector<float>> vecs;   // normalizados: coseno = producto punto
-    std::unordered_map<std::string, std::size_t> index;
-};
-
-void normalize(std::vector<float>& v) {
-    float n = 0;
-    for (float x : v) n += x * x;
-    n = std::sqrt(n);
-    if (n > 0) for (float& x : v) x /= n;
-}
-
-float dot(const std::vector<float>& a, const std::vector<float>& b) {
-    float s = 0;
-    for (std::size_t i = 0; i < a.size(); ++i) s += a[i] * b[i];
-    return s;
-}
-
-std::vector<std::pair<float, std::size_t>> nearest(const Model& m, const std::vector<float>& q,
-                                                   const std::vector<std::size_t>& skip, std::size_t k) {
-    std::vector<std::pair<float, std::size_t>> r;
-    for (std::size_t i = 0; i < m.vecs.size(); ++i)
-        if (std::find(skip.begin(), skip.end(), i) == skip.end()) r.emplace_back(dot(q, m.vecs[i]), i);
-    k = std::min(k, r.size());
-    std::partial_sort(r.begin(), r.begin() + static_cast<std::ptrdiff_t>(k), r.end(), std::greater<>());
-    r.resize(k);
-    return r;
-}
+#include "model.hpp"
 
 std::vector<float> analogy(const Model& m, std::size_t a, std::size_t b, std::size_t c) {
     std::vector<float> q(m.vecs[a].size());
@@ -103,20 +74,8 @@ void show_status(const Mood& mood) {
 int main(int argc, char** argv) {
     if (argc < 2) { std::cerr << "Uso: ./explore vectors.txt [parejas analogias]\n"; return 1; }
     Model m;
-    std::ifstream in(argv[1]);
     std::string line;
-    while (std::getline(in, line)) {
-        std::istringstream s(line);
-        std::string w;
-        s >> w;
-        std::vector<float> v;
-        for (float x; s >> x;) v.push_back(x);
-        normalize(v);
-        m.index[w] = m.words.size();
-        m.words.push_back(w);
-        m.vecs.push_back(std::move(v));
-    }
-    if (m.words.empty()) { std::cerr << "No pude leer " << argv[1] << "\n"; return 1; }
+    if (!load_model(argv[1], m)) { std::cerr << "No pude leer " << argv[1] << "\n"; return 1; }
     std::cout << m.words.size() << " palabras, " << m.vecs[0].size() << " dimensiones\n";
 
     if (argc > 3) {

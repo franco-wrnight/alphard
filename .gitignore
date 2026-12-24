@@ -2,6 +2,9 @@
 /src/main
 /src/train
 /src/explore
+/src/chat
+/src/test_*
+!/src/test_*.cpp
 /src/test_vector
 /src/test_training
 *.o
