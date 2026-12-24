@@ -12,8 +12,8 @@ int main() {
         "palabras_es.txt",
         "../palabras_es.txt",
         "src/palabras_es.txt",
-        "/home/franco/src/AI-works/palabras_es.txt",
-        "/home/franco/src/AI-works/src/palabras_es.txt"
+        "/home/franco/src/alphard/palabras_es.txt",
+        "/home/franco/src/alphard/src/palabras_es.txt"
     };
 
     for (const char* ruta : rutas) {

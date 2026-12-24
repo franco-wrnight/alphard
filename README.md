@@ -1,4 +1,4 @@
-# AI-works
+# Alphard
 
 Un personaje con el que se conversa por texto. Sus respuestas cambian según ocho
 neurotransmisores simulados, y salen de vectores de palabras entrenados desde cero
