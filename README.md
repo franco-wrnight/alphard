@@ -31,4 +31,4 @@ Pruebas: cada `test_*.cpp` es un programa. Por ejemplo,
 `download_wikipedia.sh`, `clean_wikipedia.py`, `build_vocab.py`, `encode_corpus.py` y
 `build_inflected.py`; después, `train`. Las listas editables están en `data/`.
 
-El diseño y los planes están en `docs/`.
+El diseño y los planes están en `docs/`; la ruta, en `ROADMAP.md`.
