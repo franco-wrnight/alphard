@@ -10,6 +10,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "attention.hpp"
 #include "choice.hpp"
 #include "conversation.hpp"
 #include "model.hpp"
@@ -28,6 +29,7 @@ struct Reply {
     std::vector<std::string> words;   // Answer: las palabras que eligió
     Tone tone;                        // Answer
     double surprise = 0.0;            // Answer: cambio de tema, entre 0 y 1
+    std::vector<std::pair<std::string, double>> attention;   // Answer: cuánto pesó cada palabra (suman 1)
     double reward_surprise = 0.0;     // Judged: recompensa - lo esperado
     MoodState state = MoodState::Serene;
     bool sleepy = false;
@@ -49,6 +51,7 @@ class Mind {
     std::deque<std::vector<float>> context_;           // lo que venían hablando, el más nuevo primero
     std::vector<std::size_t> last_cues_, last_reply_;  // para "bien" y "mal"
     std::deque<std::size_t> recent_replies_;           // para no repetirse
+    Matrix w_q_, w_k_, w_v_;                           // vacías = identidad, hasta que la red generativa las entrene
 
     Reply reply(Reply::Kind kind, std::string text) const {
         Reply r;
@@ -69,16 +72,62 @@ class Mind {
         return words;
     }
 
-    std::vector<float> centroid(const std::vector<std::size_t>& words) const {
+    // attention (opcional, uno por palabra) multiplica el peso de cada palabra.
+    std::vector<float> centroid(const std::vector<std::size_t>& words,
+                                const std::vector<double>& attention = {}) const {
         std::vector<float> c(model_.vecs[0].size(), 0.0f);
-        for (std::size_t w : words) {
+        for (std::size_t i = 0; i < words.size(); ++i) {
+            const std::size_t w = words[i];
             // Peso parejo, salvo las muy comunes ("tener", "día"). Pesar más las raras favorecía
             // a verbos como "opinar" sobre el tema ("fútbol").
-            const float weight = lex_.rarity[w] > 7.5 ? 1.0f : 0.1f;
+            float weight = lex_.rarity[w] > 7.5 ? 1.0f : 0.1f;
+            if (i < attention.size()) weight *= static_cast<float>(attention[i]);
             for (std::size_t k = 0; k < c.size(); ++k) c[k] += weight * model_.vecs[w][k];
         }
         normalize(c);
         return c;
+    }
+
+    // Cuánto importa cada palabra del mensaje, en el orden de words; suman 1.
+    // Diseño y ecuaciones: docs/2026-12-24-atencion-design.md
+    std::vector<double> attend(const std::vector<std::size_t>& words, const std::vector<float>& meaning,
+                               double surprise) const {
+        const std::size_t n = words.size();
+        const std::size_t d = model_.vecs[0].size();
+        const double scale = std::sqrt(static_cast<double>(d));   // sin esto, √d aplana el softmax
+        const double tau = mood_.attention_temperature();
+
+        // Palabras escaladas a largo √d; la entrada de la cabeza 1 les suma la posición al 10 %.
+        const Matrix position = positional_encoding(n, d);
+        Matrix e(n, std::vector<double>(d)), x(n, std::vector<double>(d));
+        for (std::size_t i = 0; i < n; ++i)
+            for (std::size_t k = 0; k < d; ++k) {
+                e[i][k] = scale * static_cast<double>(model_.vecs[words[i]][k]);
+                x[i][k] = e[i][k] + 0.1 * std::sqrt(2.0) * position[i][k];
+            }
+
+        // Cabeza 1, auto-atención: cuánto miran las demás a cada palabra.
+        // Con W = identidad es casi pareja; distingue cuando la red generativa entrene las W.
+        const Attention self = scaled_dot_attention(project(x, w_q_), project(x, w_k_), project(x, w_v_), tau);
+        const std::vector<double> c = column_importance(self.weights);
+
+        // Cabeza 2, pregunta externa: lo que venían hablando, mezclado con el mensaje.
+        // La noradrenalina y la sorpresa rompen el hilo; la serotonina lo mantiene.
+        std::vector<float> q = meaning;
+        if (!context_.empty()) {
+            const double lambda = std::clamp(
+                0.5 + (mood_.get(Neuro::Noradrenaline) - mood_.baseline(Neuro::Noradrenaline)) -
+                    (mood_.get(Neuro::Serotonin) - mood_.baseline(Neuro::Serotonin)) + 0.5 * surprise,
+                0.0, 1.0);
+            for (std::size_t k = 0; k < d; ++k)
+                q[k] = static_cast<float>((1.0 - lambda) * context_.front()[k] + lambda * meaning[k]);
+            normalize(q);
+        }
+        Matrix question(1, std::vector<double>(d));
+        for (std::size_t k = 0; k < d; ++k) question[0][k] = scale * static_cast<double>(q[k]);
+        const std::vector<double> b = scaled_dot_attention(question, e, e, tau).weights[0];
+
+        return combine_heads(c, b);
     }
 
     // La serotonina decide cuántos mensajes anteriores entran; cada uno pesa la mitad que el siguiente.
@@ -142,10 +191,15 @@ public:
         const auto words = understand(tokens);
         if (words.empty()) return reply(Reply::Kind::NotUnderstood, "Mmm… no reconozco esas palabras.");
 
-        // Sentir: tono y sorpresa respecto de lo que venían hablando
+        // Atender: qué palabras importan, considerando lo que venían hablando
+        const auto first_meaning = centroid(words);
+        const double surprise = context_.empty() ? 0.0 : surprise_from_cosine(dot(first_meaning, context_.front()));
+        const std::vector<double> attention = attend(words, first_meaning, surprise);
+        const auto meaning = centroid(words, attention);
+
+        // Sentir: el tono escucha todas las palabras, sin atención. Si la atención entrara al tono,
+        // "el partido estuvo horrible" dejaría a "horrible" fuera del tema (peso ≈ 0) y sonaría alegre.
         const Tone tone = tone_sense_.feel(words, lex_);
-        const auto meaning = centroid(words);
-        const double surprise = context_.empty() ? 0.0 : surprise_from_cosine(dot(meaning, context_.front()));
         react(mood_, tone, surprise);
 
         // Pensar
@@ -163,6 +217,7 @@ public:
         r.words = std::move(said);
         r.tone = tone;
         r.surprise = surprise;
+        for (std::size_t i = 0; i < words.size(); ++i) r.attention.emplace_back(model_.words[words[i]], attention[i]);
         return r;
     }
 

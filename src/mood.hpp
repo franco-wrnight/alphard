@@ -134,4 +134,10 @@ public:
     double temperature(double base_temp = 1.0) const {
         return base_temp * 0.2 * std::pow(0.1, get(Neuro::Noradrenaline));
     }
+
+    // Foco de la atención: τ = 2^(4·(0,5 − acetilcolina)).
+    // Acetilcolina 0,5 -> 1; 1 -> 0,25 (foco agudo); 0 -> 4 (difuso).
+    double attention_temperature() const {
+        return std::pow(2.0, 4.0 * (0.5 - get(Neuro::Acetylcholine)));
+    }
 };

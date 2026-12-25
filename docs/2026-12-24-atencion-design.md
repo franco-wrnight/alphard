@@ -64,8 +64,11 @@ K = V = palabras del mensaje escaladas por √d, sin posición. Sus pesos: `b_j 
 **Foco según la acetilcolina:** `τ = 2^(4 · (0,5 − acetilcolina))`. En reposo (0,5)
 τ = 1; con 1, τ = 0,25 (foco agudo); con 0, τ = 4 (difuso).
 
-**Uso de los pesos:** el vector del mensaje pasa a ser `normalizar(Σ_j w_j e_j)`, y
-cada palabra entra al tono con su peso actual multiplicado por `n · w_j`.
+**Uso de los pesos:** el vector del mensaje pasa a ser `normalizar(Σ_j w_j e_j)`, con el
+peso por rareza que ya tenía cada palabra. El tono no usa la atención (decidido el
+2026-12-25): al probar el chat, con contexto deportivo "el partido estuvo horrible" daba a
+*horrible* un peso de 0,06 (0,00 con acetilcolina 1) y el tono salía positivo. La atención
+decide de qué trata el mensaje; el tono escucha todas las palabras.
 
 ## Interfaz de `src/attention.hpp`
 ```cpp

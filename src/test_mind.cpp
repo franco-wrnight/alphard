@@ -127,6 +127,42 @@ int main() {
         check(lost > 15 && lost < 45, "without serotonin it loses the thread");
     }
 
+    // Atender: qué palabras del mensaje importan, según lo que venían hablando
+    {
+        auto weight_of = [](const Reply& r, const std::string& word) {
+            for (const auto& [w, x] : r.attention)
+                if (w == word) return x;
+            return -1.0;
+        };
+        auto heard_after = [&](const char* topic, const char* message, double acetylcholine = 0.5) {
+            Mind mind = fresh();
+            mind.hear(topic);
+            mind.mood().set(Neuro::Acetylcholine, acetylcholine);
+            return mind.hear(message);
+        };
+
+        const Reply alone = fresh().hear("opinar fútbol");
+        check(alone.attention.size() == 2 && near(weight_of(alone, "opinar") + weight_of(alone, "fútbol"), 1.0),
+              "one attention weight per word, adding up to 1");
+        check(near(fresh().hear("fútbol").attention[0].second, 1.0), "a single word takes all the attention");
+
+        const Reply sport = heard_after("estadio", "¿qué opinas del fútbol? opinar fútbol");
+        check(weight_of(sport, "fútbol") > weight_of(sport, "opinar"),
+              "after talking about sport, \"fútbol\" weighs more than \"opinar\"");
+        const Reply music = heard_after("guitarra", "opinar fútbol");
+        check(weight_of(music, "opinar") > weight_of(music, "fútbol"),
+              "after talking about music, the same words weigh the other way");
+
+        const double focused = weight_of(heard_after("estadio", "opinar fútbol", 1.0), "fútbol");
+        const double diffuse = weight_of(heard_after("estadio", "opinar fútbol", 0.0), "fútbol");
+        check(focused > weight_of(sport, "fútbol") && diffuse < weight_of(sport, "fútbol") && diffuse > 0.5,
+              "acetylcholine sharpens the focus");
+
+        const Reply sad = heard_after("estadio", "fútbol horrible", 1.0);
+        check(weight_of(sad, "horrible") < 0.5 && sad.tone.valence < 0,
+              "a sad word off the topic still sets the tone, even with sharp focus");
+    }
+
     // Aprender de "bien" y "mal"
     {
         Mind mind = fresh();

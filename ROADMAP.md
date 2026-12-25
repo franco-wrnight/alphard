@@ -43,11 +43,11 @@ Diseño y ecuaciones en `docs/2026-12-24-atencion-design.md`.
 
 | | Tarea | Quién |
 |---|---|---|
-| [ ] | `positional_encoding`, `project` y `scaled_dot_attention` en `src/attention.hpp` | Franco |
-| [ ] | Pruebas en `src/test_attention.cpp` (22 casos) | Claude, hecho |
-| [ ] | `column_importance`, `combine_heads` y `Mood::attention_temperature` | Claude |
-| [ ] | Cabeza 1 (auto-atención) y cabeza 2 (pregunta = contexto y mensaje) dentro de `Mind` | Claude |
-| [ ] | Los pesos de atención ajustan el tono y el vector del mensaje | Claude |
+| [x] | `positional_encoding`, `project` y `scaled_dot_attention` en `src/attention.hpp` | Franco |
+| [x] | Pruebas en `src/test_attention.cpp` (26 casos) | Claude |
+| [x] | `column_importance`, `combine_heads` y `Mood::attention_temperature` | Claude |
+| [x] | Cabeza 1 (auto-atención) y cabeza 2 (pregunta = contexto y mensaje) dentro de `Mind` | Claude |
+| [x] | Los pesos de atención ajustan el tono y el vector del mensaje | Claude |
 
 Listo cuando `eval_chat` acierte el tema en 14 de 20 frases y, con contexto
 deportivo, "¿qué opinas del fútbol?" pese más en *fútbol* que en *opinar*.

@@ -196,5 +196,16 @@ int main() {
               "temperature falls from 0.2 (NA 0) to 0.02 (NA 1)");
     }
 
+    // Foco de la atención según la acetilcolina
+    {
+        Mood m;
+        const double rest = m.attention_temperature();
+        m.set(Neuro::Acetylcholine, 1.0);
+        const double sharp = m.attention_temperature();
+        m.set(Neuro::Acetylcholine, 0.0);
+        check(near(rest, 1.0) && near(sharp, 0.25) && near(m.attention_temperature(), 4.0),
+              "attention focus: ACh 0.5 -> 1, 1 -> 0.25, 0 -> 4");
+    }
+
     return failures == 0 ? 0 : 1;
 }

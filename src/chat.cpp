@@ -51,8 +51,13 @@ void show_details(const Reply& r, const Mood& mood) {
     std::cout << std::fixed << std::setprecision(2) << "  (tono " << std::showpos << r.tone.valence << " alarma "
               << r.tone.alarm << std::noshowpos << " sorpresa " << r.surprise << " · " << state_name(r.state)
               << " · dop " << mood.get(Neuro::Dopamine) << " ser " << mood.get(Neuro::Serotonin) << " na "
-              << mood.get(Neuro::Noradrenaline) << " T " << mood.temperature() << ")\n"
-              << std::defaultfloat << std::setprecision(6);
+              << mood.get(Neuro::Noradrenaline) << " T " << mood.temperature() << ")\n";
+    if (r.attention.size() > 1) {
+        std::cout << "  (atención τ " << mood.attention_temperature() << ":";
+        for (const auto& [word, weight] : r.attention) std::cout << ' ' << word << ' ' << weight;
+        std::cout << ")\n";
+    }
+    std::cout << std::defaultfloat << std::setprecision(6);
 }
 
 }  // namespace
