@@ -1,4 +1,4 @@
-# Alphard 🌟
+# Alphard 
 
 A little classical AI that implements fundamental linear algebra concepts like embeddings (word2vec type) and conversational behaviour, including simple attention and neurotransmitters, and trained with simple datasets.
 
