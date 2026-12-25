@@ -9,7 +9,7 @@ Cada paso termina con algo que se puede probar y con su commit.
 
 | | Tarea | Quién |
 |---|---|---|
-| [ ] | Llevar el turno de conversación de `chat.cpp` a un módulo `Mind`, sin cambiar cómo responde | Claude |
+| [x] | Llevar el turno de conversación de `chat.cpp` a un módulo `Mind`, sin cambiar cómo responde | Claude |
 | [ ] | Escribir 20 frases de prueba en `data/eval_chat.txt` (formato abajo) | Franco |
 | [ ] | Conversar 10 minutos con `chat` y anotar en `docs/notas-chat.md` las 5 respuestas que más molesten | Franco |
 | [ ] | Programa `eval_chat` que mide el tono y el tema contra esas frases, usando `Mind` | Claude |
