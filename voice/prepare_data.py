@@ -4,6 +4,8 @@ Fuentes (en streaming desde Hugging Face, sin bajar los datasets completos):
   - wiki:  Wikipedia en español (wikimedia/wikipedia, 20231101.es)   -> conocimiento general
   - web:   FineWeb-2 en español (HuggingFaceFW/fineweb-2, spa_Latn)  -> redacción moderna y variada
   - books: Project Gutenberg en español (manu/project_gutenberg, es) -> redacción literaria
+  - webhq: FineWeb2-HQ en español (epfml/FineWeb2-HQ, spa_Latn)     -> el 10 % mejor de FineWeb-2 según
+           un clasificador de calidad. Opcional (--webhq-mb): para comparar contra "web".
 
 Escribe en OUT:
   raw/<fuente>.jsonl   documentos limpios
@@ -37,6 +39,9 @@ SOURCES = {
     "wiki": dict(path="wikimedia/wikipedia", name="20231101.es", split="train", shuffle=True, stride=1),
     "web": dict(path="HuggingFaceFW/fineweb-2", name="spa_Latn", split="train", shuffle=False, stride=3),
     "books": dict(path="manu/project_gutenberg", name=None, split="es", shuffle=True, stride=1),
+    # Cada fila trae embeddings de 768 números: se piden solo las columnas que se usan.
+    "webhq": dict(path="epfml/FineWeb2-HQ", name="spa_Latn", split="train", shuffle=False, stride=3,
+                  columns=["text", "language_score"]),
 }
 
 # ---------------------------------------------------------------- limpieza
@@ -94,7 +99,7 @@ def clean_book(row):
     return text
 
 
-CLEAN = {"wiki": clean_wiki, "web": clean_web, "books": clean_book}
+CLEAN = {"wiki": clean_wiki, "web": clean_web, "books": clean_book, "webhq": clean_web}
 
 # ---------------------------------------------------------------- pasos
 
@@ -112,7 +117,8 @@ def download(out, budgets, seed):
             stats[source] = json.load(open(path + ".done"))
             continue
         spec = SOURCES[source]
-        ds = load_dataset(spec["path"], spec["name"], split=spec["split"], streaming=True)
+        extra = dict(columns=spec["columns"]) if "columns" in spec else {}
+        ds = load_dataset(spec["path"], spec["name"], split=spec["split"], streaming=True, **extra)
         if spec["shuffle"]:
             ds = ds.shuffle(seed=seed, buffer_size=2_000)  # que no sean solo los primeros artículos
         size = kept = seen = 0
@@ -204,16 +210,19 @@ def main():
     p.add_argument("--wiki-mb", type=int, default=500)
     p.add_argument("--web-mb", type=int, default=450)
     p.add_argument("--books-mb", type=int, default=320)  # todo Gutenberg en español
+    p.add_argument("--webhq-mb", type=int, default=0, help="FineWeb2-HQ; con --web-mb 0 reemplaza a FineWeb-2")
     p.add_argument("--vocab", type=int, default=16384)
     p.add_argument("--val-frac", type=float, default=0.005)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--small", action="store_true", help="prueba: 2 MB por fuente y vocabulario de 2048")
     a = p.parse_args()
     if a.small:
-        a.wiki_mb = a.web_mb = a.books_mb = 2
+        # 2 MB por fuente; las apagadas (0) siguen apagadas.
+        for name in ("wiki_mb", "web_mb", "books_mb", "webhq_mb"):
+            setattr(a, name, 2 if getattr(a, name) else 0)
         a.vocab, a.val_frac = 2048, 0.05
 
-    budgets = {"wiki": a.wiki_mb, "web": a.web_mb, "books": a.books_mb}
+    budgets = {"wiki": a.wiki_mb, "web": a.web_mb, "books": a.books_mb, "webhq": a.webhq_mb}
     budgets = {k: v for k, v in budgets.items() if v > 0}
     stats = download(a.out, budgets, a.seed)
     tok = train_tokenizer(a.out, list(budgets), a.vocab)

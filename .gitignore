@@ -14,3 +14,4 @@
 /src/embeddings.txt
 
 __pycache__/
+.venv/
