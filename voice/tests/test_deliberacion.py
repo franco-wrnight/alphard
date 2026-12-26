@@ -2,8 +2,8 @@ import json
 import os
 
 import pytest
-
 from conftest import ROOT
+
 from deliberacion import BUDGETS, TASKS, Gate, budget_bucket, detect_task, gate
 
 
@@ -38,7 +38,8 @@ def test_budget_bucket():
 
 
 def test_detector_accuracy():
-    rows = [json.loads(l) for l in open(os.path.join(ROOT, "data", "tareas_etiquetadas.jsonl"), encoding="utf-8")]
+    with open(os.path.join(ROOT, "data", "tareas_etiquetadas.jsonl"), encoding="utf-8") as f:
+        rows = [json.loads(line) for line in f]
     assert len(rows) >= 100 and {r["task"] for r in rows} == set(TASKS)
     wrong = [(r["text"], r["task"], detect_task(r["text"])) for r in rows if detect_task(r["text"]) != r["task"]]
     assert len(wrong) <= 0.1 * len(rows), wrong
