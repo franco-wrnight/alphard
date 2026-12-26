@@ -16,8 +16,8 @@ import glob
 import json
 import os
 import re
+import threading
 import unicodedata
-from functools import partial
 
 from nim import ASKER
 from nim import ask as nim_ask
@@ -64,26 +64,42 @@ def agree(entry, ask):
     return verdict.strip().upper().startswith("SI")
 
 
-def _ask(prompt):
-    return nim_ask(ASKER, [{"role": "user", "content": prompt}], 200, 0.2)
-
-
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--in", dest="inputs", nargs="+", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--workers", type=int, default=3)
+    p.add_argument("--model", default=ASKER, help='"openrouter:<id>" va por OpenRouter')
     a = p.parse_args()
     paths = []
     for x in a.inputs:
         paths += sorted(glob.glob(os.path.join(x, "**", "*.jsonl"), recursive=True)) if os.path.isdir(x) else [x]
     entries = merge(paths)
+    tried_path = a.out + ".probados"
+    tried = set(open(tried_path, encoding="utf-8").read().splitlines()) if os.path.exists(tried_path) else set()
+    todo = [e for e in entries if key(e["expresion"]) not in tried]
+    lock = threading.Lock()
+
+    def ask(prompt):
+        return nim_ask(a.model, [{"role": "user", "content": prompt}], 200, 0.2)
+
+    def one(e):
+        try:
+            ok = agree(e, ask)
+        except Exception as err:  # el límite de la API: queda sin probar y se reintenta en la próxima corrida
+            print("sin respuesta:", e["expresion"], type(err).__name__, flush=True)
+            return
+        with lock:
+            with open(tried_path, "a", encoding="utf-8") as f:
+                f.write(key(e["expresion"]) + "\n")
+            if ok:
+                with open(a.out, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(e, ensure_ascii=False) + "\n")
+
     with cf.ThreadPoolExecutor(a.workers) as pool:
-        ok = list(pool.map(partial(agree, ask=_ask), entries))
-    kept = [e for e, k in zip(entries, ok) if k]
-    with open(a.out, "w", encoding="utf-8") as f:
-        f.writelines(json.dumps(e, ensure_ascii=False) + "\n" for e in kept)
-    print(f"{len(paths)} archivos · {len(entries)} expresiones distintas · {len(kept)} confirmadas → {a.out}")
+        list(pool.map(one, todo))
+    kept = sum(1 for _ in open(a.out, encoding="utf-8")) if os.path.exists(a.out) else 0
+    print(f"{len(paths)} archivos · {len(entries)} expresiones distintas · {kept} confirmadas → {a.out}")
 
 
 if __name__ == "__main__":

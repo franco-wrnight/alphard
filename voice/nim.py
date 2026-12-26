@@ -1,8 +1,9 @@
-"""Cliente de NVIDIA NIM (la API compatible con OpenAI de build.nvidia.com).
+"""Cliente de NVIDIA NIM (build.nvidia.com) y de OpenRouter, las dos con la API de OpenAI.
 
-ask: solo el texto de la respuesta. chat: (razonamiento, respuesta), con el razonamiento de Nemotron
-encendido o apagado. Reintenta con espera creciente ante el límite de la API gratuita (429) y los 5xx.
-Requiere NVIDIA_API_KEY en el entorno; la clave no se imprime nunca.
+ask: solo el texto de la respuesta. chat: (razonamiento, respuesta), con el razonamiento encendido o
+apagado. Reintenta con espera creciente ante el límite de las APIs gratuitas (429) y los 5xx.
+Un modelo "openrouter:<id>" va por OpenRouter (OPENROUTER_API_KEY, o la clave de la configuración de
+opencode); el resto por NIM (NVIDIA_API_KEY). Las claves no se imprimen nunca.
 """
 
 import json
@@ -13,17 +14,35 @@ import urllib.error
 import urllib.request
 
 URL = "https://integrate.api.nvidia.com/v1/chat/completions"
+OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
 WRITER = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 ASKER = "nvidia/nemotron-3.5-lightning-30b-a3b"
 RETRY = (None, 429, 500, 502, 503, 504)
 
 
+def _openrouter_key():
+    key = os.environ.get("OPENROUTER_API_KEY")
+    if key:
+        return key
+    with open(os.path.expanduser("~/.config/opencode/opencode.json"), encoding="utf-8") as f:
+        return json.load(f)["provider"]["openrouter"]["options"]["apiKey"]
+
+
+def _endpoint(model):
+    """(url, modelo, clave) según el proveedor."""
+    if model.startswith("openrouter:"):
+        return OPENROUTER, model.split(":", 1)[1], _openrouter_key()
+    return URL, model, os.environ["NVIDIA_API_KEY"]
+
+
 def chat(model, messages, max_tokens, temperature, thinking=False, retries=10, timeout=300):
     """(razonamiento, respuesta). Con thinking=False el razonamiento sale vacío."""
-    body = json.dumps(dict(model=model, messages=messages, max_tokens=max_tokens, temperature=temperature,
-                           chat_template_kwargs=dict(enable_thinking=thinking))).encode()
-    req = urllib.request.Request(URL, body, {"Content-Type": "application/json",
-                                             "Authorization": "Bearer " + os.environ["NVIDIA_API_KEY"]})
+    url, name, key = _endpoint(model)
+    extra = (dict(reasoning=dict(exclude=not thinking)) if url == OPENROUTER
+             else dict(chat_template_kwargs=dict(enable_thinking=thinking)))
+    body = json.dumps(dict(model=name, messages=messages, max_tokens=max_tokens, temperature=temperature,
+                           **extra)).encode()
+    req = urllib.request.Request(url, body, {"Content-Type": "application/json", "Authorization": "Bearer " + key})
     for attempt in range(retries):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:

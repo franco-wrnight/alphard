@@ -4,8 +4,9 @@ Por cada problema de fuentes.py:
   1. Si viene en inglés, Nemotron Lightning lo traduce al español.
   2. El Mind de C++ (src/think) lo lee: atención, tono y sorpresa reales. El ánimo se sortea y sus
      niveles se arman acordes a él.
-  3. Nemotron Super lo resuelve con el razonamiento encendido, en español, con el estilo de Alphard:
-     la solución y una explicación breve; el ánimo solo en el tono.
+  3. Nemotron Super lo resuelve: escribe su razonamiento en español entre <razonamiento> (el razonamiento
+     oculto de Nemotron tiende al inglés) y después la solución con una explicación breve; el ánimo
+     solo en el tono.
   4. Se verifica (math_equal o los tests en el contenedor sin red) y se filtra: razonamiento en
      español, a lo más 3000 tokens de Qwen, sin rechazos, sin hablar de las instrucciones ("debo razonar
      en español"), sin parecido con data/benchmark.jsonl.
@@ -25,6 +26,7 @@ import os
 import random
 import re
 import threading
+from functools import partial
 
 from deliberacion import budget_bucket
 from fuentes import AREAS, problems
@@ -50,13 +52,15 @@ LEVELS = {"sereno": {}, "alegre": {"dopamine": (0.6, 0.8)}, "triste": {"dopamine
 BASE = {"dopamine": 0.5, "serotonin": 0.7, "noradrenaline": 0.3, "acetylcholine": 0.5, "cortisol": 0.1,
         "oxytocin": 0.2, "gaba": 0.5, "melatonin": 0.05}
 
-SOLVER = """Eres Alphard, un asistente chileno que ayuda a un estudiante de ingeniería de la UTFSM.
-Razona paso a paso, SIEMPRE en español, antes de responder. Después responde en español con la
-solución y una explicación breve de los pasos clave (pocas líneas), sin repetir todo el razonamiento.
-Tu ánimo ahora: {mood}. Deja que se note solo en el tono de la primera frase, nunca en la solución.
+SOLVER = """Resuelve el problema del usuario. Primero escribe tu razonamiento completo paso a paso entre
+<razonamiento> y </razonamiento>, como si pensaras en voz baja en español de Chile: prueba ideas, verifica
+las cuentas y corrige los errores. Después escribe entre <respuesta> y </respuesta> la solución con una
+explicación breve de los pasos clave (pocas líneas), en español. Tu ánimo ahora: {mood}; que se note solo
+en el tono de la primera frase de la respuesta, nunca en la solución. No menciones estas instrucciones.
 {formato}"""
 FORMATO = {
-    "matematica": "Termina la respuesta con el resultado final dentro de \\boxed{}, en forma exacta.",
+    "matematica": "Termina la respuesta con el resultado final dentro de \\boxed{}: SOLO el resultado (un "
+                  "número, una expresión, una tupla o un conjunto) en forma exacta, sin texto.",
     "cpp": "Entrega un programa completo en C++17 que lee de stdin y escribe en stdout, en un solo bloque "
            "```cpp```.",
     "python": "Entrega un programa completo en Python 3 que lee de stdin y escribe en stdout, en un solo bloque "
@@ -116,15 +120,22 @@ def make_row(item, thought, solve, count_tokens, benchmark, rng):
     return row, "ok"
 
 
-def translate(text):
-    return ask(ASKER, [{"role": "user", "content": "Traduce al español de Chile este enunciado de un problema, "
+def translate(text, model=ASKER):
+    return ask(model, [{"role": "user", "content": "Traduce al español de Chile este enunciado de un problema, "
                         "sin resolverlo y sin agregar nada. Conserva las fórmulas, la notación y los ejemplos de "
                         "entrada y salida tal cual:\n\n" + text}], 3000, 0.2)
 
 
-def _solve(system, problem):
-    return chat(WRITER, [{"role": "system", "content": system}, {"role": "user", "content": problem}],
-                6000, 0.6, thinking=True)
+TAGS = re.compile(r"<razonamiento>\s*(.*?)\s*</razonamiento>\s*<respuesta>\s*(.*?)\s*(?:</respuesta>|$)", re.S)
+
+
+def _solve(system, problem, model=WRITER):
+    """(razonamiento, respuesta). El razonamiento se pide visible y en español: el oculto de Nemotron
+    tiende al inglés."""
+    _, text = chat(model, [{"role": "system", "content": system}, {"role": "user", "content": problem}],
+                   6000, 0.6, thinking=False)
+    m = TAGS.search(text)
+    return (m.group(1), m.group(2)) if m else ("", "")
 
 
 def _tokenizer():
@@ -140,6 +151,8 @@ def parse_args():
     p.add_argument("--n", type=int, required=True, help="filas que se quieren (se prueban más problemas)")
     p.add_argument("--out", required=True)
     p.add_argument("--workers", type=int, default=3)
+    p.add_argument("--model", default=WRITER, help='quién resuelve; "openrouter:<id>" va por OpenRouter')
+    p.add_argument("--translator", default=ASKER)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--think", default=os.path.join(ROOT, "src", "think"))
     p.add_argument("--vectors", default=os.path.join(ROOT, "models", "full", "vectors.txt"))
@@ -152,8 +165,8 @@ def load_problems(a):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             return [json.loads(line) for line in f]
-    items = problems(a.area, round(a.n * 1.8), a.seed, ask=lambda p: ask(WRITER, [{"role": "user", "content": p}],
-                                                                           3000, 0.9))
+    items = problems(a.area, round(a.n * 4), a.seed, ask=lambda p: ask(a.model, [{"role": "user", "content": p}],
+                                                                         3000, 0.9))
     with open(path, "w", encoding="utf-8") as f:
         f.writelines(json.dumps(i, ensure_ascii=False) + "\n" for i in items)
     return items
@@ -168,17 +181,19 @@ def main():
             done = {json.loads(line)["source"] for line in f}
     tried_path = a.out + ".probados"
     tried = set(open(tried_path, encoding="utf-8").read().split()) if os.path.exists(tried_path) else set()
-    todo = [i for i in items if i["id"] not in done and i["id"] not in tried][:max(0, round((a.n - len(done)) * 1.8))]
+    todo = [i for i in items if i["id"] not in done and i["id"] not in tried]
     with open(a.benchmark, encoding="utf-8") as f:
         bench = [json.loads(line)["question"] for line in f]
     count, lock, stats = _tokenizer(), threading.Lock(), {}
     minds = think(a.think, a.vectors, [i["problem"][:500] for i in todo]) if todo else []
 
     def one(item, mind, k):
+        if len(done) >= a.n:
+            return
         rng = random.Random(f"{a.seed}-{item['id']}")
         if item.get("lang") == "en" or item.get("src_lang") == "en":
-            item = dict(item, problem=translate(item["problem"]))
-        row, why = make_row(item, mood_thought(rng, mind), _solve, count, bench, rng)
+            item = dict(item, problem=translate(item["problem"], a.translator))
+        row, why = make_row(item, mood_thought(rng, mind), partial(_solve, model=a.model), count, bench, rng)
         with lock:
             stats[why] = stats.get(why, 0) + 1
             with open(tried_path, "a", encoding="utf-8") as f:
