@@ -17,9 +17,22 @@ tokens reservados `<|alegre|>`, `<|triste|>`, `<|alerta|>`, `<|sereno|>`, `<|can
 | `sft.py` | ajusta un checkpoint de la versión 2 para seguir instrucciones; mide bits por byte |
 | `chat_voice.py` | conversar en la terminal con el modelo ajustado |
 | `lora_baseline.py` | el rival: Qwen3-0.6B-Base con LoRA, mismos datos y misma medida |
+| `lora_qwen35.py` | la voz de Alphard en Qwen3.5-4B heretic: LoRA que lee el `<pensamiento>`, y su exportación a GGUF |
+| `qwen35/` | el código de lo anterior: `data.py` (plantilla y máscara), `model.py` (LoRA y loss), `train.py`, `export.py` |
+| `pensamiento.py` | el bloque `<pensamiento>` a partir de la salida de `src/think` |
+| `gen_dialogos.py` | diálogos sintéticos: el Mind piensa y Nemotron (NVIDIA NIM) escribe como Alphard |
+| `colab_qwen35_lora.ipynb` | lo anterior en una T4 de Colab, de los datos al GGUF en Drive (lo escribe `build_colab_qwen35.py`) |
 
 `prepare_data.py --web-mb 0 --webhq-mb 450` cambia FineWeb-2 por FineWeb2-HQ (el 10 % de mejor calidad):
 ver `docs/2026-12-26-multiplicadores-de-computo.md`.
+
+## Qwen3.5-4B con LoRA
+
+El diseño está en `docs/2026-12-26-alphard-piensa-qwen-habla.md`. `lora_qwen35.py entrenar` mezcla
+varios JSONL con pesos (`--data sft/train.jsonl:0.15 sinteticos.jsonl:1`), usa la plantilla de Qwen3.5
+sin `<think>` y se reanuda solo. `lora_qwen35.py exportar` deja la LoRA en GGUF (para
+`llama-server --lora`, encima del IQ4_NL de siempre) o, con `--fusion`, el modelo entero en Q4_K_M.
+Prueba en CPU: `--model tiny-random/qwen3.5 --tiny`.
 
 ## Datos
 
