@@ -55,7 +55,10 @@ def main():
         a.max_iters = 60 if a.tiny else 10000
 
     os.makedirs(a.out, exist_ok=True)
-    meta = json.load(open(os.path.join(a.data, "meta.json")))
+    meta_path = os.path.join(a.data, "meta.json")
+    if not os.path.exists(meta_path):
+        raise SystemExit(f"No encuentro {meta_path}: el paso 1 (prepare_data.py) no terminó. Córrelo de nuevo.")
+    meta = json.load(open(meta_path))
     from tokenizers import Tokenizer
     tok = Tokenizer.from_file(os.path.join(a.data, "tokenizer.json"))
 

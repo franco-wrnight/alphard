@@ -31,10 +31,12 @@ EOT = "<|endoftext|>"
 # Reservarlos ahora evita cambiar el tamaño del vocabulario al ajustar el modelo después.
 SPECIAL = [EOT, "<|sereno|>", "<|alegre|>", "<|triste|>", "<|alerta|>", "<|cansado|>", "<|tú|>", "<|él|>"]
 
+# shuffle: mezcla en streaming. FineWeb-2 no: son 146 archivos de 4,85 GB y mezclar salta entre
+# ellos al azar (en Colab bajó 11 MB en 9 minutos; sin mezclar, 1 GB en 2). Se toma 1 de cada `stride`.
 SOURCES = {
-    "wiki": dict(path="wikimedia/wikipedia", name="20231101.es", split="train"),
-    "web": dict(path="HuggingFaceFW/fineweb-2", name="spa_Latn", split="train"),
-    "books": dict(path="manu/project_gutenberg", name=None, split="es"),
+    "wiki": dict(path="wikimedia/wikipedia", name="20231101.es", split="train", shuffle=True, stride=1),
+    "web": dict(path="HuggingFaceFW/fineweb-2", name="spa_Latn", split="train", shuffle=False, stride=3),
+    "books": dict(path="manu/project_gutenberg", name=None, split="es", shuffle=True, stride=1),
 }
 
 # ---------------------------------------------------------------- limpieza
@@ -111,12 +113,15 @@ def download(out, budgets, seed):
             continue
         spec = SOURCES[source]
         ds = load_dataset(spec["path"], spec["name"], split=spec["split"], streaming=True)
-        ds = ds.shuffle(seed=seed, buffer_size=2_000)  # que no sean solo los primeros artículos
+        if spec["shuffle"]:
+            ds = ds.shuffle(seed=seed, buffer_size=2_000)  # que no sean solo los primeros artículos
         size = kept = seen = 0
         t0 = time.time()
         with open(path, "w", encoding="utf-8") as f:
             for row in ds:
                 seen += 1
+                if seen % spec["stride"]:
+                    continue
                 text = CLEAN[source](row)
                 if text is None:
                     continue
