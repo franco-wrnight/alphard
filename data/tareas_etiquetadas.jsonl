@@ -1,0 +1,100 @@
+{"text": "no me compila el programa en c++, dice undefined reference to main", "task": "codigo"}
+{"text": "cómo implemento un heap mínimo en C++ sin usar priority_queue", "task": "codigo"}
+{"text": "por qué mi segment tree da wrong answer en el test 3", "task": "codigo"}
+{"text": "explícame la complejidad de quicksort en el peor caso y cómo evitarlo", "task": "codigo"}
+{"text": "tengo un segfault cuando recorro el vector con un for, qué puede ser", "task": "codigo"}
+{"text": "escribe una función en python que invierta una lista enlazada", "task": "codigo"}
+{"text": "cómo hago un DFS iterativo con stack en c++", "task": "codigo"}
+{"text": "me sale TLE en codeforces con n = 2e5, uso dos for anidados", "task": "codigo"}
+{"text": "qué diferencia hay entre unordered_map y map en c++", "task": "codigo"}
+{"text": "programa un trie para autocompletar palabras", "task": "codigo"}
+{"text": "cómo entreno una regresión logística con numpy desde cero", "task": "codigo"}
+{"text": "mi red neuronal en pytorch no baja la loss, qué reviso", "task": "codigo"}
+{"text": "implementa dijkstra con priority_queue", "task": "codigo"}
+{"text": "por qué este código python tira IndexError: list index out of range", "task": "codigo"}
+{"text": "cómo uso std::lower_bound en un vector ordenado", "task": "codigo"}
+{"text": "hazme un union-find con compresión de caminos", "task": "codigo"}
+{"text": "necesito un algoritmo para el problema de la mochila 0/1 con dp", "task": "codigo"}
+{"text": "qué hace el operador << en c++ con bits", "task": "codigo"}
+{"text": "cómo paso un vector por referencia a una función", "task": "codigo"}
+{"text": "me siento frustrado porque mi código de grafos no funciona, me ayudas a revisarlo?", "task": "codigo"}
+{"text": "cómo implemento k-means en python", "task": "codigo"}
+{"text": "cuál es la diferencia entre overfitting y underfitting y cómo lo veo en el código de entrenamiento", "task": "codigo"}
+{"text": "escribe un árbol AVL con rotaciones", "task": "codigo"}
+{"text": "cómo leo input rápido en c++ para competitiva", "task": "codigo"}
+{"text": "refactoriza esta función que tiene 200 líneas", "task": "codigo"}
+{"text": "cómo veo qué proceso está usando el puerto 8080", "task": "cli"}
+{"text": "quiero buscar todos los archivos .log de más de 100 MB y borrarlos", "task": "cli"}
+{"text": "cómo hago un rebase interactivo para juntar mis últimos 3 commits", "task": "cli"}
+{"text": "cómo le doy permisos de ejecución a un script", "task": "cli"}
+{"text": "necesito ver los logs del servicio de ssh desde ayer con journalctl", "task": "cli"}
+{"text": "cómo reemplazo una palabra en todos los archivos de una carpeta con sed", "task": "cli"}
+{"text": "qué comando me muestra el uso de disco por carpeta", "task": "cli"}
+{"text": "cómo mato todos los procesos de python que quedaron colgados", "task": "cli"}
+{"text": "cómo creo un servicio de systemd para mi bot", "task": "cli"}
+{"text": "cómo veo mi ip local en fedora", "task": "cli"}
+{"text": "quiero contar las líneas de código de todos los .cpp del repo", "task": "cli"}
+{"text": "cómo deshago el último commit sin perder los cambios", "task": "cli"}
+{"text": "cómo comprimo una carpeta en tar.gz excluyendo node_modules", "task": "cli"}
+{"text": "cómo saco la tercera columna de un csv con awk", "task": "cli"}
+{"text": "me tira permission denied al correr ./script.sh", "task": "cli"}
+{"text": "cómo hago un alias en zsh que quede guardado", "task": "cli"}
+{"text": "cómo veo las conexiones abiertas con ss", "task": "cli"}
+{"text": "cómo hago un cron que corra un script cada 5 minutos", "task": "cli"}
+{"text": "cómo cambio el dueño de una carpeta recursivamente", "task": "cli"}
+{"text": "git push me dice rejected non-fast-forward, qué hago", "task": "cli"}
+{"text": "cómo encuentro el archivo que más espacio ocupa en mi home", "task": "cli"}
+{"text": "cómo filtro con grep las líneas que no contienen error", "task": "cli"}
+{"text": "cómo monto un disco usb desde la terminal", "task": "cli"}
+{"text": "oye estoy chato, no sé cómo listar las ramas remotas de git", "task": "cli"}
+{"text": "cómo uso xargs para borrar archivos que encontré con find", "task": "cli"}
+{"text": "calcula el gradiente de f(x,y) = x^2 y + sin(xy)", "task": "matematica"}
+{"text": "cómo encuentro los extremos de f(x,y) = x^3 - 3xy + y^3", "task": "matematica"}
+{"text": "resuelve la integral doble de x y sobre el triángulo 0<=y<=x<=1", "task": "matematica"}
+{"text": "qué son los multiplicadores de lagrange y cómo los uso", "task": "matematica"}
+{"text": "calcula los valores propios de la matriz [[2,1],[1,2]]", "task": "matematica"}
+{"text": "cómo sé si un conjunto de vectores es linealmente independiente", "task": "matematica"}
+{"text": "diagonaliza la matriz A = [[4,1],[2,3]]", "task": "matematica"}
+{"text": "cuál es el rango de una matriz 3x3 con una fila que es suma de las otras dos", "task": "matematica"}
+{"text": "calcula el jacobiano del cambio a coordenadas polares", "task": "matematica"}
+{"text": "qué es la derivada direccional y cómo se calcula", "task": "matematica"}
+{"text": "demuestra que la traza es igual a la suma de los valores propios", "task": "matematica"}
+{"text": "cómo calculo la descomposición SVD de una matriz", "task": "matematica"}
+{"text": "calcula ∂f/∂x de f = e^{x y}", "task": "matematica"}
+{"text": "integral triple en coordenadas esféricas del volumen de una esfera de radio 2", "task": "matematica"}
+{"text": "qué es el teorema de green y un ejemplo", "task": "matematica"}
+{"text": "calcula el determinante de una matriz 3x3 por cofactores", "task": "matematica"}
+{"text": "encuentra una base ortonormal con gram-schmidt para (1,1,0), (1,0,1)", "task": "matematica"}
+{"text": "cuál es la probabilidad de sacar dos ases seguidos sin reposición", "task": "matematica"}
+{"text": "deriva la función de pérdida de entropía cruzada respecto a los logits", "task": "matematica"}
+{"text": "calcula el hessiano de f(x,y) = x^2 + 3xy + y^2 y di si es convexa", "task": "matematica"}
+{"text": "qué es el producto cruz y cuándo es cero", "task": "matematica"}
+{"text": "resuelve el sistema 2x + y = 5, x - y = 1", "task": "matematica"}
+{"text": "cómo calculo la esperanza de una variable aleatoria exponencial", "task": "matematica"}
+{"text": "me tiene colapsado el certamen de cálculo, cómo se hace un cambio de variable en integral doble", "task": "matematica"}
+{"text": "cuánto es la norma del vector (3,4)", "task": "matematica"}
+{"text": "hola, qué tal", "task": "charla"}
+{"text": "buenos días alphard", "task": "charla"}
+{"text": "cómo estuvo tu día", "task": "charla"}
+{"text": "estoy muy cansado hoy, no di más en la u", "task": "charla"}
+{"text": "qué lindo día hace", "task": "charla"}
+{"text": "me fue mal en la prueba y estoy triste", "task": "charla"}
+{"text": "jajaja qué buena", "task": "charla"}
+{"text": "hay un incendio en mi casa", "task": "charla"}
+{"text": "gracias por la ayuda de ayer", "task": "charla"}
+{"text": "qué opinas del colo colo", "task": "charla"}
+{"text": "me recomiendas una serie", "task": "charla"}
+{"text": "tengo pena porque terminé con mi polola", "task": "charla"}
+{"text": "estoy feliz, aprobé el ramo", "task": "charla"}
+{"text": "qué música te gusta", "task": "charla"}
+{"text": "cachai que mañana es feriado", "task": "charla"}
+{"text": "me siento solo últimamente", "task": "charla"}
+{"text": "buenas noches, me voy a dormir", "task": "charla"}
+{"text": "qué hago este fin de semana", "task": "charla"}
+{"text": "estoy aburrido", "task": "charla"}
+{"text": "oye, cuéntame un chiste", "task": "charla"}
+{"text": "cómo te llamas", "task": "charla"}
+{"text": "mañana tengo una entrevista de trabajo y estoy nervioso", "task": "charla"}
+{"text": "te acuerdas de lo que hablamos ayer", "task": "charla"}
+{"text": "qué cosa más rara me pasó hoy en la micro", "task": "charla"}
+{"text": "no sé qué estudiar, estoy confundido con la carrera", "task": "charla"}
