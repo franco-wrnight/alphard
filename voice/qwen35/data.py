@@ -4,14 +4,22 @@ Lee el JSONL de prepare_sft.py, {"source", "messages": [{"role", "content"}]}, c
   "thought"   el bloque <pensamiento> de pensamiento.py (texto o el dict de src/think)
   "mood"      si no hay "thought", se arma uno con ese ánimo
   "system"    un mensaje de sistema
+  "task", "gate"  la tarea y la Gate de deliberacion.py: agregan la línea de deliberación al
+              <pensamiento> (en lo técnico, sin asociaciones)
+  "tools"     las herramientas (deliberacion.TOOLS) de una sesión de terminal
+y en cada mensaje del asistente "reasoning" (lo que va en <think>) y "tool_calls"
+([{"name", "arguments"}]); las salidas de los comandos van como mensajes "tool".
 Un "thought" dentro de un mensaje del usuario va antes de ese mensaje. También lee el formato de
 data/ejemplos_alphard.jsonl: {"mood", "user", "assistant"}.
 
-La plantilla va con enable_thinking=False: la última respuesta lleva un <think> vacío delante, igual
-que el prompt que arma llama-server --reasoning off al conversar:
+Sin razonamiento, la última respuesta lleva un <think> vacío delante, igual que el prompt que arma
+llama-server --reasoning off:
   <|im_start|>user\\n<pensamiento>…</pensamiento>\\n\\npregunta<|im_end|>\\n
   <|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nrespuesta<|im_end|>\\n
-La loss cuenta solo en las respuestas y su <|im_end|>.
+Con razonamiento va dentro: <think>\\nrazonamiento\\n</think>\\n\\nrespuesta. Como la plantilla oficial,
+el razonamiento de los turnos anteriores al último mensaje del usuario se borra.
+La loss cuenta en lo que escribe el asistente (razonamiento, respuesta, llamadas y su <|im_end|>),
+no en el <think> vacío ni en las salidas de los comandos.
 """
 
 import json
@@ -20,6 +28,7 @@ import random
 import re
 from dataclasses import dataclass
 
+from deliberacion import TECHNICAL, Gate
 from pensamiento import block
 
 END = "<|im_end|>"
@@ -37,12 +46,27 @@ def read_jsonl(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def thought_text(thought, mood=None):
+def thought_text(thought, mood=None, gate=None, technical=False):
     """El bloque <pensamiento> a partir de texto, del dict de src/think o de solo un ánimo."""
     if isinstance(thought, str):
         thought = thought.strip()
         return thought if thought.startswith("<pensamiento>") else f"<pensamiento>\n{thought}\n</pensamiento>"
-    return block(thought, mood)
+    return block(thought, mood, gate=gate, technical=technical)
+
+
+def _gate(row):
+    g = row.get("gate")
+    return Gate(bool(g["think"]), int(g["budget"])) if g else None
+
+
+def _message(m):
+    out = dict(role=m["role"], content=m["content"].strip())
+    if m.get("reasoning"):
+        out["reasoning_content"] = m["reasoning"].strip()
+    if m.get("tool_calls"):
+        out["tool_calls"] = [dict(type="function", function=dict(name=c["name"], arguments=c["arguments"]))
+                             for c in m["tool_calls"]]
+    return out
 
 
 def read_thought(path):
@@ -56,17 +80,20 @@ def chat(row, thought_as="bloque"):
     if "messages" not in row and "user" in row:
         row = dict(row, messages=[dict(role="user", content=row["user"]),
                                   dict(role="assistant", content=row["assistant"])])
+    gate, technical = _gate(row), row.get("task") in TECHNICAL
     msgs = []
     for m in row["messages"]:
-        content = m["content"].strip()
+        msg = _message(m)
         if m["role"] == "user" and m.get("thought"):
-            content = thought_text(m["thought"]) + "\n\n" + content
-        msgs.append(dict(role=m["role"], content=content))
+            msg["content"] = thought_text(m["thought"]) + "\n\n" + msg["content"]
+        msgs.append(msg)
 
-    thought = row.get("thought") or (thought_text(None, row["mood"]) if row.get("mood") else None)
+    thought = row.get("thought")
+    if not thought and (row.get("mood") or gate):
+        thought = {"state": row["mood"]} if row.get("mood") else {}
     system = (row.get("system") or "").strip()
-    if thought:
-        thought = thought_text(thought)
+    if thought is not None and (thought or gate):
+        thought = thought_text(thought, gate=gate, technical=technical)
         if thought_as == "sistema":
             system = (system + "\n\n" + thought).strip()
         else:
@@ -77,20 +104,31 @@ def chat(row, thought_as="bloque"):
     return msgs
 
 
-def render(tok, msgs, **kw):
-    return tok.apply_chat_template(msgs, tokenize=False, enable_thinking=False, **kw)
+def render(tok, msgs, tools=None, **kw):
+    thinking = any(m.get("reasoning_content") for m in msgs)
+    return tok.apply_chat_template(msgs, tools=tools, tokenize=False, enable_thinking=thinking, **kw)
+
+
+HEAD = "<|im_start|>assistant\n"
+EMPTY_THINK = "<think>\n\n</think>\n\n"
 
 
 def answer_spans(text, msgs):
-    """Dónde cae cada respuesta en el texto: de su primer carácter hasta su <|im_end|>, incluido."""
+    """Lo que escribe cada respuesta del asistente, hasta su <|im_end|> incluido.
+
+    Con razonamiento empieza después de "<think>\\n" (en la conversación real, el prompt termina ahí);
+    con un <think> vacío, después de él."""
     spans, cursor = [], 0
     for m in msgs:
         if m["role"] != "assistant":
             continue
-        head = text.index("<|im_start|>assistant\n", cursor)
-        start = text.index(m["content"], head)
-        end = start + len(m["content"])
-        if not text.startswith(END, end):
+        start = text.index(HEAD, cursor) + len(HEAD)
+        if text.startswith(EMPTY_THINK, start):
+            start += len(EMPTY_THINK)
+        elif text.startswith("<think>\n", start):
+            start += len("<think>\n")
+        end = text.index(END, start)
+        if m["content"] and m["content"] not in text[start:end]:
             raise ValueError(f"la plantilla cambió una respuesta: {m['content'][:60]!r}")
         spans.append((start, end + len(END)))
         cursor = end
@@ -100,13 +138,13 @@ def answer_spans(text, msgs):
 def encode(tok, row, max_len, thought_as):
     """Un Example, o None si la conversación no cabe en max_len tokens."""
     msgs = chat(row, thought_as)
-    text = render(tok, msgs)
+    text = render(tok, msgs, tools=row.get("tools"))
     spans = answer_spans(text, msgs)
     enc = tok(text, add_special_tokens=False, return_offsets_mapping=True)
     if len(enc["input_ids"]) > max_len:
         return None
     mask = [int(any(s <= a < e for s, e in spans)) for a, _ in enc["offset_mapping"]]
-    nbytes = sum(len(m["content"].encode()) for m in msgs if m["role"] == "assistant")
+    nbytes = sum(len(text[s:e - len(END)].encode()) for s, e in spans)
     return Example(enc["input_ids"], mask, nbytes)
 
 
