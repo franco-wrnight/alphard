@@ -44,8 +44,6 @@ SOURCES = {
                   columns=["text", "language_score"]),
 }
 
-# ---------------------------------------------------------------- limpieza
-
 WIKI_TAIL = re.compile(
     r"\n(Referencias|Véase también|Enlaces externos|Bibliografía|Notas|Notas y referencias|Fuentes)\s*\n",
 )
@@ -100,8 +98,6 @@ def clean_book(row):
 
 
 CLEAN = {"wiki": clean_wiki, "web": clean_web, "books": clean_book, "webhq": clean_web}
-
-# ---------------------------------------------------------------- pasos
 
 
 def download(out, budgets, seed):
@@ -183,7 +179,7 @@ def encode(out, sources, tok, val_frac, seed):
     batch = []
 
     def flush():
-        for text, enc in zip(batch, tok.encode_batch(batch)):
+        for enc in tok.encode_batch(batch):
             split = "val" if rng.random() < val_frac else "train"
             ids = np.array(enc.ids + [eot], dtype=np.uint16)
             files[split].write(ids.tobytes())
