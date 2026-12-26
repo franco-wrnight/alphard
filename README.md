@@ -1,17 +1,22 @@
-# Alphard 
+# Alphard
 
-A little classical AI that implements fundamental linear algebra concepts like embeddings (word2vec type) and conversational behaviour, including simple attention and neurotransmitters, and trained with simple datasets.
+A lightweight, from-scratch NLP and conversational engine written in **C++17** (with Python tooling for data preparation and experimentation, also using Google Colab). Alphard implements word embeddings with custom negative sampling, multi-head scaled dot-product attention, dynamic neurotransmitter-driven state modulation, and a modern language modeling stack (**Muon** optimizer and **WSD** learning-rate scheduling) without relying on heavy deep learning frameworks.
 
-## Usage
+## Key Technical Features
 
-```bash
-cd src
-g++ -std=c++17 -O3 -march=native -ffast-math -pthread train.cpp -o train
-g++ -std=c++17 -O3 -march=native explore.cpp -o explore
-g++ -std=c++17 -O3 -march=native chat.cpp -o chat
-./chat ../models/full/vectors.txt
-```
+* **Pure C++17 Core (`src/`):** Contiguous memory layout, `-O3 -march=native -ffast-math`, and multithreaded training via `pthread`.
+* **Embeddings & Custom Negative Sampling:** Word2Vec-style embeddings trained on cleaned Spanish Wikipedia vocabulary with custom negative sampling tables and cosine-similarity exploration.
+* **Attention & State Modulation:** Two-head scaled dot-product attention inside `Mind`, with dynamic state parameters (e.g., acetylcholine-driven focus) modulating conversational behavior.
+* **Voice v2 Architecture:** Modernized training pipeline incorporating the **Muon** optimizer and **Warmup-Stable-Decay (WSD)** learning-rate schedule.
+* **Self-Contained Verification:** Standalone C++ test binaries (`test_*.cpp`) covering internal state and mood dynamics.
 
-Tests: each `test_*.cpp` is a program. For example,
-`g++ -std=c++17 test_mood.cpp -o test_mood && ./test_mood`.
+## Repository Structure
 
+```text
+alphard/
+├── data/          # Vocabulary lists and corpus preprocessing artifacts
+├── docs/          # Architecture notes and design iterations
+├── scripts/       # Data preparation and auxiliary Python utilities
+├── src/           # C++17 engine (train.cpp, explore.cpp, chat.cpp, test_*.cpp)
+├── voice/         # v2 model architecture (Muon, WSD)
+└── ROADMAP.md     # Planned milestones and experiments
