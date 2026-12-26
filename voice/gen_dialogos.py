@@ -26,17 +26,14 @@ import os
 import random
 import re
 import time
-import urllib.error
-import urllib.request
 from functools import partial
 
+from nim import ASKER, WRITER
+from nim import ask as nim
 from pensamiento import MOODS, block, think
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
-URL = "https://integrate.api.nvidia.com/v1/chat/completions"
-WRITER = "nvidia/nemotron-3.5-super-vl-120b-a12b"
-ASKER = "nvidia/nemotron-3.5-lightning-30b-a3b"
 
 # Categoría -> (peso, qué tipo de mensajes inventar)
 CATEGORIES = {
@@ -47,22 +44,6 @@ CATEGORIES = {
     "matematicas": (2, "matemáticas de universidad: cálculo, álgebra lineal, probabilidades, un ejercicio con números"),
     "terminal": (2, "la terminal de Linux (Fedora, zsh): comandos, git, permisos, procesos, redes, scripts de bash"),
 }
-
-
-def nim(model, messages, max_tokens, temperature, retries=6):
-    body = json.dumps(dict(model=model, messages=messages, max_tokens=max_tokens, temperature=temperature,
-                           chat_template_kwargs=dict(enable_thinking=False))).encode()
-    req = urllib.request.Request(URL, body, {"Content-Type": "application/json",
-                                             "Authorization": "Bearer " + os.environ["NVIDIA_API_KEY"]})
-    for attempt in range(retries):
-        try:
-            with urllib.request.urlopen(req, timeout=180) as r:
-                return json.load(r)["choices"][0]["message"]["content"] or ""
-        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as e:
-            code = getattr(e, "code", None)
-            if code not in (None, 429, 500, 502, 503, 504) or attempt == retries - 1:
-                raise
-            time.sleep(2 ** attempt + random.random())  # límite de la API gratuita: esperar y reintentar
 
 
 def ask_messages(category, n):
