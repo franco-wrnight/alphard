@@ -1,0 +1,51 @@
+# La voz de Alphard
+
+Un GPT pequeño (~27 M de parámetros) que aprende a escribir en español. Más adelante,
+el ánimo de Alphard (`src/mind.hpp`) le dirá de qué hablar y con qué tono, usando los
+tokens reservados `<|alegre|>`, `<|triste|>`, `<|alerta|>`, `<|sereno|>`, `<|cansado|>`, `<|tú|>` y `<|él|>`.
+
+| Archivo | Qué hace |
+|---|---|
+| `prepare_data.py` | descarga, limpia, entrena el tokenizador BPE y tokeniza |
+| `model.py` | el GPT: atención causal de varias cabezas, la misma idea que `src/attention.hpp` |
+| `train.py` | entrena con checkpoints reanudables, `log.csv` y `samples.md` |
+| `sample.py` | escribe con un checkpoint |
+| `alphard_voice.ipynb` | todo lo anterior en Google Colab |
+
+## Datos
+
+| Fuente | Para qué | Cantidad | Licencia |
+|---|---|---|---|
+| [Wikipedia en español](https://huggingface.co/datasets/wikimedia/wikipedia) (`20231101.es`) | conocimiento general | ~500 MB, artículos de 1.500 caracteres o más, sin referencias | CC BY-SA 3.0 |
+| [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) (`spa_Latn`) | redacción moderna y variada | ~450 MB, sin páginas de menús o listas | ODC-By |
+| [Project Gutenberg](https://huggingface.co/datasets/manu/project_gutenberg) (`es`) | redacción literaria | ~320 MB, los 1.202 libros, sin el encabezado de Gutenberg | dominio público |
+
+Unos 1,3 GB de texto, unos 330 M de tokens. Los diálogos (subtítulos) llegan después, al ajustar
+la voz para conversar.
+
+## Entrenar en Google Colab
+
+1. Abre `https://colab.research.google.com`, *Archivo → Abrir cuaderno → GitHub*, y pega
+   `franco-wrnight/alphard`. Elige `voice/alphard_voice.ipynb`.
+2. *Entorno de ejecución → Cambiar tipo de entorno*: **CPU** para el paso 1 (datos).
+3. Corre las celdas hasta el paso 1. Pide permiso para tu Google Drive: ahí queda todo, en `MyDrive/alphard-voice`.
+4. Cambia el entorno a **T4 GPU**, corre las celdas de preparación y el paso 2.
+5. Si Colab se desconecta, vuelve a correr las mismas celdas: sigue desde el último guardado.
+
+Necesitas unos 3 GB libres en Drive.
+
+## Probar en tu computador (sin GPU)
+
+```bash
+python prepare_data.py --out /tmp/voz --small        # 2 MB por fuente
+python train.py --data /tmp/voz --out /tmp/voz-run --tiny
+python sample.py --data /tmp/voz --out /tmp/voz-run "Había una vez"
+```
+
+Requiere `torch`, `datasets`, `numpy` y `tokenizers<1` (la versión 1.x ya no entrena tokenizadores).
+
+## Qué esperar
+
+La loss empieza cerca de 9,7 (= ln 16.384, adivinar al azar). Al principio aparecen pedazos de
+palabra repetidos; después, palabras reales y conectores; al final, frases con buena gramática
+que cambian de tema en una o dos oraciones. `samples.md` guarda esa evolución.
