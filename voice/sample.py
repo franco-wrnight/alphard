@@ -12,7 +12,8 @@ import os
 import torch
 from tokenizers import Tokenizer
 
-from model import GPT, Config
+import model
+import model_v2
 
 
 def main():
@@ -30,13 +31,14 @@ def main():
     tok = Tokenizer.from_file(os.path.join(a.data, "tokenizer.json"))
     meta = json.load(open(os.path.join(a.data, "meta.json")))
     ck = torch.load(os.path.join(a.out, "ckpt.pt"), map_location=device)
-    model = GPT(Config(**ck["config"])).to(device)
-    model.load_state_dict(ck["model"])
-    model.eval()
-    print(f"(paso {ck['iter']}, mejor val {ck['best_val']:.3f})\n")
+    arch = model_v2 if ck.get("version") == 2 else model
+    gpt = arch.GPT(arch.Config(**ck["config"])).to(device)
+    gpt.load_state_dict(ck["model"])
+    gpt.eval()
+    print(f"(versión {ck.get('version', 1)}, paso {ck['iter']}, mejor val {ck['best_val']:.3f})\n")
     for _ in range(a.n):
         idx = torch.tensor([tok.encode(a.prompt).ids], device=device)
-        out = model.generate(idx, a.tokens, a.temperature, a.top_k, stop=meta["eot_id"])
+        out = gpt.generate(idx, a.tokens, a.temperature, a.top_k, stop=meta["eot_id"])
         print(tok.decode(out[0].tolist()), "\n---")
 
 

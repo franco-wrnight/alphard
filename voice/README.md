@@ -9,7 +9,8 @@ tokens reservados `<|alegre|>`, `<|triste|>`, `<|alerta|>`, `<|sereno|>`, `<|can
 | `prepare_data.py` | descarga, limpia, entrena el tokenizador BPE y tokeniza |
 | `model.py` | el GPT: atención causal de varias cabezas, la misma idea que `src/attention.hpp` |
 | `train.py` | entrena con checkpoints reanudables, `log.csv` y `samples.md` |
-| `sample.py` | escribe con un checkpoint |
+| `sample.py` | escribe con un checkpoint (línea base o versión 2) |
+| `model_v2.py`, `muon.py`, `train_v2.py` | versión 2: RoPE, QK-norm, ReLU², Muon + AdamW y calendario WSD |
 | `alphard_voice.ipynb` | todo lo anterior en Google Colab |
 
 ## Datos
@@ -49,3 +50,20 @@ Requiere `torch`, `datasets`, `numpy` y `tokenizers<1` (la versión 1.x ya no en
 La loss empieza cerca de 9,7 (= ln 16.384, adivinar al azar). Al principio aparecen pedazos de
 palabra repetidos; después, palabras reales y conectores; al final, frases con buena gramática
 que cambian de tema en una o dos oraciones. `samples.md` guarda esa evolución.
+
+## Versión 2
+
+Misma cantidad de matrices internas (18,9 M), mismos datos y mismos tokens que la línea base;
+cambia la receta, tomada de modded-nanogpt y nanochat:
+
+| | Línea base (`train.py`) | Versión 2 (`train_v2.py`) |
+|---|---|---|
+| Posición | embedding aprendido | RoPE |
+| Atención | softmax(q·kᵀ/√d) | igual, con QK-norm |
+| Normalización | LayerNorm | RMSNorm sin parámetros |
+| MLP | GELU | ReLU² |
+| Entrada y salida | la misma matriz | separadas (35,7 M parámetros en total) |
+| Optimizador | AdamW | Muon (matrices) + AdamW (embedding y cabeza) |
+| Tasa de aprendizaje | coseno | WSD: constante y bajada lineal en el último 20 % |
+
+Con WSD la versión 2 baja de golpe al final: la comparación justa es la del paso 10.000.

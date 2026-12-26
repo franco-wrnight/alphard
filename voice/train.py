@@ -149,11 +149,14 @@ def main():
         os.replace(ckpt_path + ".tmp", ckpt_path)  # si Colab corta a mitad, el anterior sigue sano
 
     log_path = os.path.join(a.out, "log.csv")
-    new_log = not os.path.exists(log_path)
-    log = open(log_path, "a", newline="")
-    writer = csv.writer(log)
-    if new_log:
-        writer.writerow(["iter", "train_loss", "val_loss", "lr", "tokens_per_s"])
+
+    def log_row(row):
+        new = not os.path.exists(log_path) or os.path.getsize(log_path) == 0
+        with open(log_path, "a", newline="") as f:  # cerrar en cada fila: Drive lo sube al momento
+            w = csv.writer(f)
+            if new:
+                w.writerow(["iter", "train_loss", "val_loss", "lr", "tokens_per_s"])
+            w.writerow(row)
 
     t_start = t_last = time.time()
     last_tps = 0.0
@@ -185,8 +188,7 @@ def main():
         if it % a.eval_every == 0 or it == a.max_iters or out_of_time:
             losses = evaluate()
             best_val = min(best_val, losses["val"])
-            writer.writerow([it, f"{losses['train']:.4f}", f"{losses['val']:.4f}", f"{lr_at(it):.2e}", f"{last_tps:.0f}"])
-            log.flush()
+            log_row([it, f"{losses['train']:.4f}", f"{losses['val']:.4f}", f"{lr_at(it):.2e}", f"{last_tps:.0f}"])
             with open(os.path.join(a.out, "samples.md"), "a", encoding="utf-8") as f:
                 f.write(f"\n## Paso {it} · val {losses['val']:.3f}\n\n")
                 for text in samples():
@@ -197,7 +199,6 @@ def main():
             if out_of_time:
                 print(f"se acabaron las {a.max_hours} h: vuelve a correr la celda para seguir")
                 break
-    log.close()
 
 
 if __name__ == "__main__":
