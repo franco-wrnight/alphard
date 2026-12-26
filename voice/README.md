@@ -12,6 +12,14 @@ tokens reservados `<|alegre|>`, `<|triste|>`, `<|alerta|>`, `<|sereno|>`, `<|can
 | `sample.py` | escribe con un checkpoint (línea base o versión 2) |
 | `model_v2.py`, `muon.py`, `train_v2.py` | versión 2: RoPE, QK-norm, ReLU², Muon + AdamW y calendario WSD |
 | `alphard_voice.ipynb` | todo lo anterior en Google Colab |
+| `kaggle/` | notebook y `kernel-metadata.json` para entrenar la versión 2 en Kaggle (`kaggle kernels push -p kaggle`) |
+| `prepare_sft.py` | instrucciones en español (oasst2, Aya, Alpaca de SomosNLP, OpenHermes): `<|tú|>…<|él|>…` con máscara de loss |
+| `sft.py` | ajusta un checkpoint de la versión 2 para seguir instrucciones; mide bits por byte |
+| `chat_voice.py` | conversar en la terminal con el modelo ajustado |
+| `lora_baseline.py` | el rival: Qwen3-0.6B-Base con LoRA, mismos datos y misma medida |
+
+`prepare_data.py --web-mb 0 --webhq-mb 450` cambia FineWeb-2 por FineWeb2-HQ (el 10 % de mejor calidad):
+ver `docs/2026-12-26-multiplicadores-de-computo.md`.
 
 ## Datos
 
