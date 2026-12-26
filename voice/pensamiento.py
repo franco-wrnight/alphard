@@ -44,8 +44,10 @@ def _levels(pairs, sep):
     return sep.join(f"{NAMES.get(k.lower(), k)} {_num(v)}" for k, v in pairs)
 
 
-def block(thought, mood=None):
-    """El bloque <pensamiento>. thought: dict de think (puede ser None); mood: fuerza el ánimo."""
+def block(thought, mood=None, gate=None, technical=False):
+    """El bloque <pensamiento>. thought: dict de think (puede ser None); mood: fuerza el ánimo.
+    gate: la Gate de deliberacion.py, agrega la línea de deliberación al final. technical: omite las
+    asociaciones, que en lo técnico solo meten ruido."""
     t = thought or {}
     state = mood or t.get("state") or "sereno"
     # Un ánimo forzado (datos sintéticos) distinto del que calculó el Mind contradiría sus niveles:
@@ -60,8 +62,10 @@ def block(thought, mood=None):
         top = sorted(attention, key=lambda p: -p[1])[:5]
         lines.append("atención: " + ", ".join(f"{w} {_num(p)}" for w, p in top))
     words = t.get("words") or []
-    if words:
+    if words and not technical:
         lines.append("asociaciones: " + ", ".join(words[:6]))
     if "surprise" in t:
         lines.append("sorpresa: " + _num(t["surprise"]))
+    if gate is not None:
+        lines.append(f"deliberación: sí · {gate.budget} tokens" if gate.think else "deliberación: no")
     return "<pensamiento>\n" + "\n".join(lines) + "\n</pensamiento>"
