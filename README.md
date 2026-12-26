@@ -17,6 +17,6 @@ alphard/
 ├── data/          # Vocabulary lists and corpus preprocessing artifacts
 ├── docs/          # Architecture notes and design iterations
 ├── scripts/       # Data preparation and auxiliary Python utilities
-├── src/           # C++17 engine (train.cpp, explore.cpp, chat.cpp, test_*.cpp)
+├── src/           # C++17 engine (train.cpp, explore.cpp, chat.cpp, think.cpp, test_*.cpp)
 ├── voice/         # v2 model architecture (Muon, WSD)
 └── ROADMAP.md     # Planned milestones and experiments
