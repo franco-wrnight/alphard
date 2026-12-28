@@ -25,7 +25,7 @@ W = '/kaggle/working'
 MIX = json.load(open(f'{DATA}/mezcla.json'))
 DATA_ARGS = ' '.join(f'{DATA}/{f}:{w}' for f, w in MIX['weights'].items())
 open(f'{W}/pensamiento.txt', 'w').write('<pensamiento>\nánimo: sereno\n</pensamiento>')
-# rsLoRA-matched scales, rank 32 as the reference: alpha/r = 2 * sqrt(32 / r).
+# alpha/r = 2 * sqrt(32 / r)
 RANKS = {32: dict(gpu=0, alpha=64), 64: dict(gpu=1, alpha=91)}
 import torch
 if torch.cuda.device_count() < 2:
@@ -59,11 +59,16 @@ def oom(name, rank):
 '''.strip()
 
 CELLS = [
-    ("markdown", """# Alphard · LoRA v1 en Kaggle
+    ("markdown", """# LoRA v1 sobre Qwen3.5-4B heretic
 
-Qwen3.5-4B heretic + LoRA, rango 32 en la GPU 0 y rango 64 en la GPU 1, mismos datos y semilla.
-Datos: el dataset privado `alphard-lora-v1` (ver su `mezcla.json`). Primero 40 pasos de prueba; solo si
-los dos pasan, una época completa en la misma sesión. Todo queda en `/kaggle/working`."""),
+| GPU | rango | α | escala α/r |
+|---|---|---|---|
+| 0 | 32 | 64 | 2,00 |
+| 1 | 64 | 91 | 1,42 |
+
+Escala de rsLoRA con el rango 32 como referencia. Datos y pesos en `alphard-lora-v1/mezcla.json`,
+contexto 8192, semilla 1. Primero 40 pasos; la época solo corre si los dos terminan sin error.
+Salida en `/kaggle/working`: `r32/`, `r64/`, `gguf/`, `resumen.json`."""),
     ("code", """!nvidia-smi --query-gpu=index,name,memory.total --format=csv
 !nproc && free -g | head -2 && df -h /kaggle/working | tail -1"""),
     ("code", f"""import os
@@ -81,11 +86,11 @@ if subprocess.run([sys.executable, '/kaggle/working/check_fla.py']).returncode !
     print('-> sin flash-linear-attention: se usa PyTorch')
     !pip uninstall -y -q flash-linear-attention fla-core
 !rm -f /kaggle/working/check_fla.py"""),
-    ("code", """# One download before the two processes start, so they do not race for the cache.
+    ("code", """# Download once so the two processes do not race on the HF cache.
 from huggingface_hub import snapshot_download
 snapshot_download('coder3101/Qwen3.5-4B-heretic', allow_patterns=['*.json', '*.safetensors', '*.txt', '*.jinja'])"""),
     ("code", RUNNER),
-    ("markdown", "## Prueba: 40 pasos por rango"),
+    ("markdown", "## Prueba: 40 pasos\n\nSi la GPU se queda sin memoria con batch 2 × 8, se repite con 1 × 16."),
     ("code", """codes = run_both('prueba', '--max-steps 40 --eval-every 40 --max-val 40 --gen-tokens 64')
 if any(codes.values()) and all(oom('prueba', r) for r, c in codes.items() if c):
     print('sin memoria con batch 2: repito con batch 1 × 16')
@@ -97,13 +102,19 @@ else:
 print('códigos de salida', codes)
 !grep -hE "^paso|^==|^train" /kaggle/working/prueba*.log | tail -20
 assert not any(codes.values()), 'la prueba falló: ver /kaggle/working/prueba*.log'"""),
-    ("markdown", "## Una época por rango"),
-    ("code", """hours = max(0.5, 11.3 - (time.time() - T0) / 3600 - 0.6)  # 0.6 h left for export and summary
+    ("markdown", "## Época\n\nAl llegar a `--max-hours` guarda LoRA y optimizador; correr de nuevo con esta salida como input sigue desde ahí."),
+    ("code", """import shutil
+PREV = '/kaggle/input/alphard-lora-v1-train'  # previous run's output, if attached
+for r in RANKS:
+    if os.path.exists(f'{PREV}/r{r}/lora') and not os.path.exists(f'{W}/r{r}'):
+        shutil.copytree(f'{PREV}/r{r}', f'{W}/r{r}')
+        print(f'[{r}] sigo desde la corrida anterior')
+hours = max(0.5, 11.3 - (time.time() - T0) / 3600 - 0.6)  # Kaggle stops at 12 h; 0.6 h for export
 print(f'--max-hours {hours:.2f}')
 codes = run_both('r', f'--epochs 1 --eval-every 100 --max-val 150 --max-hours {hours:.2f}', BATCH, ACCUM)
 print('códigos de salida', codes)
 !grep -hE "^==|terminado|se acabó" /kaggle/working/r*.log | tail -12"""),
-    ("markdown", "## LoRA a GGUF y resumen"),
+    ("markdown", "## GGUF y resumen\n\nSolo la LoRA (`--lora` en llama-server), no el modelo fusionado."),
     ("code", f"""LLAMA = '/kaggle/working/llama.cpp'
 if not os.path.exists(LLAMA):
     !git clone -q --filter=blob:none https://github.com/ggml-org/llama.cpp {{LLAMA}}
