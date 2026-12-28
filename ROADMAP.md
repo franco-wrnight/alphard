@@ -1,22 +1,50 @@
 # Ruta de Alphard
 
-Hecho: vectores de Wikipedia, ánimo con 8 neurotransmisores, `chat` que siente el
-tono, aprende de `bien`/`mal`, recuerda y duerme (etapas 0, 1 y casi toda la 2).
+Objetivo de investigación: **escalamiento algorítmico**. Ganar capacidad con mejores algoritmos y
+mejor organización (memoria semántica, cómputo selectivo, control del Mind), no con más parámetros.
+Toda mejora se mide contra una línea base con el mismo presupuesto de cómputo.
 
-Cada paso termina con algo que se puede probar y con su commit.
+El razonamiento completo (auditoría, mecanismos, diseño del AST y fases) está en
+`docs/informe/escalamiento-algoritmico.tex`.
 
-## Paso 1: que escuche mejor
+## Hecho
 
-| | Tarea | Quién |
-|---|---|---|
-| [x] | Llevar el turno de conversación de `chat.cpp` a un módulo `Mind`, sin cambiar cómo responde | Claude |
-| [ ] | Escribir 20 frases de prueba en `data/eval_chat.txt` (formato abajo) | Franco |
-| [ ] | Conversar 10 minutos con `chat` y anotar en `docs/notas-chat.md` las 5 respuestas que más molesten | Franco |
-| [ ] | Programa `eval_chat` que mide el tono y el tema contra esas frases, usando `Mind` | Claude |
-| [ ] | Sorprenderse al cambiar de tema | Claude |
-| [ ] | Guardar entre sesiones cuántos elogios espera | Claude |
+- Vectores de Wikipedia con muestreo negativo propio (`src/train.cpp`): 57.496 palabras × 100.
+- Ánimo con 8 variables, `Mind` con atención de dos cabezas, `chat`, recuerdos y sueño.
+- `src/think`: el Mind en JSON, el único contrato entre módulos hasta hoy.
+- Voz: GPT propio (v1 en el paso 1.000 de 10.000; v2 sin entrenar) y la LoRA de Qwen3.5-4B
+  (código y pruebas listos, sin entrenar).
+- `make test`: 10 pruebas de C++ y 32 de Python.
 
-Listo cuando `eval_chat` acierte el tono en 17 de 20 frases.
+## Decisiones
+
+- **El AST es un grafo**, no un árbol: nodos (conceptos y entidades), afirmaciones como objetos con
+  confianza, tiempo y fuente, y episodios. Las jerarquías van como índice encima del grafo.
+- **El GPT propio es el banco de pruebas** del escalamiento algorítmico. **Qwen es un instrumento**
+  (línea base, juez, generador de datos, voz diaria): sus resultados se informan aparte.
+- Fases 0 a 5 y 7 en CPU. GPU solo ocasional, en Kaggle o Colab gratis. Azure no se usa para GPU
+  (la oferta para estudiantes no permite cuota de GPU).
+
+P = prioridad (1 alta); D = dificultad (B, M, A); GPU: no u ocasional.
+
+## Fase 0: estado real
+
+| | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
+|---|---|---|---|---|---|---|---|
+| [ ] | F0.1 | `docs/estado-real.md` desde la auditoría del informe | Cada componente marcado completo, parcial o planeado | 1 | B | no | Claude |
+| [ ] | F0.2 | Qué significa AST y su hipótesis en una frase refutable | Párrafo en el informe | 1 | B | no | Franco |
+| [x] | F0.3 | `Makefile` con `make test` | Corre todas las pruebas desde un clon limpio | 1 | B | no | Claude |
+| [ ] | F0.4 | `run.json` por corrida: commit, configuración, datos y semilla | Dos corridas iguales dan el mismo archivo | 2 | B | no | Claude |
+
+## Fase 1: medir
+
+| | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
+|---|---|---|---|---|---|---|---|
+| [ ] | F1.1 | Escribir `data/eval_chat.txt` (20 frases, formato abajo) | Archivo revisado | 1 | B | no | Franco |
+| [ ] | F1.2 | `src/eval_chat.cpp`: tono y tema con el Mind | Imprime X/20 | 1 | M | no | Claude |
+| [ ] | F1.3 | `src/bench_mind.cpp`: latencia por etapa y RAM | Tabla p50/p95 repetible ±10 % | 1 | B | no | Claude |
+| [ ] | F1.4 | Vectores en binario | Mismos vecinos, menos tiempo de carga | 2 | B | no | Claude |
+| [ ] | F1.5 | Ampliar `eval_pairs` y `eval_analogies` a 200 o más cada uno | Error estándar informado | 2 | B | no | Franco |
 
 ### Formato de `data/eval_chat.txt`
 
@@ -31,51 +59,89 @@ hay un incendio en mi casa | - | + | fuego, bomberos, humo, llamas
 
 - **tono:** `+` positivo, `-` negativo, `0` neutro.
 - **alarma:** `+` peligro, `-` calma, `0` ninguna.
-- **palabras esperadas:** varias palabras que te parecería bien que mencionara.
-  Basta con que diga una para contar como acierto.
+- **palabras esperadas:** basta con que diga una para contar como acierto.
 
-Conviene variar los temas (fútbol, música, comida, familia, estudios, animales),
-mezclar frases felices, tristes y tranquilas, y escribirlas como le hablarías de verdad.
+## Fase 2: experimentos con presupuesto igual
 
-## Paso 2: atención (previa a la red generativa)
+| | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
+|---|---|---|---|---|---|---|---|
+| [ ] | F2.1 | Ablación del ánimo: cada variable contra una constante y contra ruido | Tabla con 5 semillas, media ± desviación | 1 | M | no | Claude |
+| [ ] | F2.2 | Atención: identidad, coseno puro y sin atención | Diferencia en el tema | 1 | B | no | Claude |
+| [ ] | F2.3 | Compuerta de deliberación contra presupuesto fijo y un clasificador simple | Aciertos por token en el benchmark de 20 | 2 | M | no (RX 480) | Claude |
+| [ ] | F2.4 | GPT v2 completo (10.000 pasos) | Bits por byte de validación | 2 | B | ocasional | Franco lanza, Claude prepara |
+| [ ] | F2.5 | Escalera de 3 tamaños del GPT | Curva de loss contra cómputo | 2 | M | ocasional | Claude |
 
-Diseño y ecuaciones en `docs/diseno/2026-12-24-atencion-design.md`.
+## Fase 3: AST en papel
+
+| | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
+|---|---|---|---|---|---|---|---|
+| [ ] | F3.1 | `docs/ast-spec.md`: tipos, invariantes, operaciones y su costo | Revisado | 1 | M | no | Franco y Claude |
+| [ ] | F3.2 | Generador de mundo sintético con semilla | Hechos, contradicciones y preguntas de 1 a 4 saltos | 1 | M | no | Claude |
+| [ ] | F3.3 | Líneas base: clave-valor, vectores, grafo simple, jerárquica | Costo por recuperación correcta | 1 | M | no | Claude |
+
+## Fase 4: AST en C++
+
+| | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
+|---|---|---|---|---|---|---|---|
+| [ ] | F4.1 | `src/ast/store.hpp`: grafo compacto (CSR), textos internados, afirmaciones | Pruebas de agregar, buscar y recorrer | 1 | M | no | Franco y Claude |
+| [ ] | F4.2 | Recuperación por activación con presupuesto (k, h) | Exactitud por saltos contra F3.3 | 1 | A | no | Franco y Claude |
+| [ ] | F4.3 | Confianza, tiempo y conflictos | Casos sembrados resueltos | 2 | M | no | Claude |
+| [ ] | F4.4 | Consolidación: unir, podar y compactar | Nada correcto se pierde | 2 | M | no | Claude |
+| [ ] | F4.5 | Escalar N de 10³ a 10⁶ | Latencia sublineal, o se rediseña | 1 | M | no | Claude |
+
+## Fase 5: Mind + AST
+
+| | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
+|---|---|---|---|---|---|---|---|
+| [ ] | F5.1 | `Memory` pasa al AST | `test_mind` pasa sin cambios | 1 | M | no | Claude |
+| [ ] | F5.2 | La acetilcolina fija k y la noradrenalina fija h; contrato JSON v2 | Ablación como en F2.1 | 2 | M | no | Claude |
+| [ ] | F5.3 | "bien" y "mal" cambian la confianza de los hechos usados | Prueba guionada | 2 | B | no | Claude |
+
+## Fase 6: voz
+
+| | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
+|---|---|---|---|---|---|---|---|
+| [ ] | F6.1 | GPT v2 con y sin hechos del AST delante | Exactitud en preguntas de hechos | 1 | M | ocasional | Claude |
+| [ ] | F6.2 | **Experimento central:** 36 M + AST contra ~144 M sin AST, a igual cómputo | Tabla con 3 semillas | 1 | A | ocasional | Franco y Claude |
+| [ ] | F6.3 | Lo mismo con Qwen congelado | Tabla aparte | 3 | M | no | Claude |
+
+## Fase 7: memoria de largo plazo
+
+| | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
+|---|---|---|---|---|---|---|---|
+| [ ] | F7.1 | 1.000 conversaciones simuladas con hechos que cambian | Curva de retención | 2 | M | no | Claude |
+| [ ] | F7.2 | Abstracciones automáticas al dormir | Menos nodos por consulta, misma exactitud | 3 | A | no | Claude |
+
+## Fase 8: ¿escala?
+
+| | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
+|---|---|---|---|---|---|---|---|
+| [ ] | F8.1 | F6.2 con 3 tamaños de modelo y 3 de memoria | Ley de potencia con y sin AST | 2 | A | ocasional | Franco y Claude |
+| [ ] | F8.2 | Informe con los resultados negativos incluidos | Sección del preprint | 2 | M | no | Franco |
+
+## Ahora
+
+1. Escribir en una frase qué significa AST y qué resultado haría abandonarlo (F0.2).
+2. Escribir las 20 frases de `data/eval_chat.txt` (F1.1).
+3. Implementar `src/eval_chat.cpp` y anotar el primer X/20 (F1.2).
+4. Flag `--fixed-mood` en el Mind (todo en su base) y medir de nuevo (F2.1).
+5. Apagar una variable a la vez: 8 corridas × 5 semillas (F2.1).
+6. Medir la latencia por etapa con `bench_mind` (F1.3).
+7. Página 1 de `docs/ast-spec.md`: nodo, afirmación, episodio y sus campos (F3.1).
+8. Generador sintético: 1.000 entidades y 50 preguntas de 1 y 2 saltos (F3.2).
+9. Línea base por vectores sobre esas 50 preguntas: exactitud y latencia (F3.3).
+10. `src/ast/store.hpp` mínimo con sus pruebas (F4.1).
+
+## No empezar todavía
+
+MoE, kernels propios y Vulkan, pesos dinámicos, jerarquías del AST antes de que funcione la
+recuperación plana, y cualquier resultado del preprint que use la capacidad de Qwen como propia.
+
+## Pendiente de la etapa anterior
 
 | | Tarea | Quién |
 |---|---|---|
-| [x] | `positional_encoding`, `project` y `scaled_dot_attention` en `src/attention.hpp` | Franco |
-| [x] | Pruebas en `src/test_attention.cpp` (26 casos) | Claude |
-| [x] | `column_importance`, `combine_heads` y `Mood::attention_temperature` | Claude |
-| [x] | Cabeza 1 (auto-atención) y cabeza 2 (pregunta = contexto y mensaje) dentro de `Mind` | Claude |
-| [x] | Los pesos de atención ajustan el tono y el vector del mensaje | Claude |
-
-Listo cuando `eval_chat` acierte el tema en 14 de 20 frases y, con contexto
-deportivo, "¿qué opinas del fútbol?" pese más en *fútbol* que en *opinar*.
-
-## Paso 3: conseguir diálogos
-
-| | Tarea | Quién |
-|---|---|---|
-| [ ] | Elegir la fuente: subtítulos en español, u otra que prefieras | Franco |
-| [ ] | Descargarla en el servidor y limpiarla, conservando las formas reales ("comió") | Claude |
-| [ ] | Vocabulario de ~8.000 pedazos de palabra (BPE) | Claude |
-
-## Paso 4: la voz
-
-| | Tarea | Quién |
-|---|---|---|
-| [ ] | Red simple: mira las últimas palabras y predice la siguiente | Franco: capas y gradientes. Claude: pruebas |
-| [ ] | Entrenarla y generar las primeras frases | Claude |
-| [ ] | Transformer pequeño: la auto-atención del paso 2 con W_Q, W_K, W_V entrenadas | Franco: gradiente de la atención. Claude: pruebas |
-
-## Paso 5: unir voz y ánimo
-
-| | Tarea | Quién |
-|---|---|---|
-| [ ] | Los neurotransmisores actúan en cada palabra: temperatura, foco, contexto y recuerdos | Claude, con las decisiones de Franco |
-| [ ] | Quitar las plantillas ("Mmm… me hace pensar en") | Claude |
-
-## Después
-
-Más vocabulario (pedazos de palabra, Wikcionario), más neurotransmisores, dos
-personalidades conversando, gráficos del ánimo y nombre para el personaje.
+| [ ] | Conversar 10 minutos con `chat` y anotar en `docs/notas-chat.md` las 5 respuestas que más molesten | Franco |
+| [ ] | Sorprenderse al cambiar de tema | Claude |
+| [ ] | Guardar entre sesiones cuántos elogios espera | Claude |
+| [ ] | Deliberación modulada: datos en español y LoRA (`docs/superpowers/plans/2026-12-26-deliberacion-modulada.md`) | Franco y Claude |
