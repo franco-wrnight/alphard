@@ -89,7 +89,7 @@ class Mind {
     }
 
     // Cuánto importa cada palabra del mensaje, en el orden de words; suman 1.
-    // Diseño y ecuaciones: docs/2026-12-24-atencion-design.md
+    // Diseño y ecuaciones: docs/diseno/2026-12-24-atencion-design.md
     std::vector<double> attend(const std::vector<std::size_t>& words, const std::vector<float>& meaning,
                                double surprise) const {
         const std::size_t n = words.size();

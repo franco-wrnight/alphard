@@ -1,7 +1,7 @@
 """La voz de Alphard: Qwen3.5-4B heretic (sin rechazos) con una LoRA, entrenada en una T4 y exportada a GGUF.
 
 El Mind de C++ piensa (ánimo, tono, atención, asociaciones, sorpresa) y Qwen escribe la respuesta.
-Ver docs/2026-12-26-alphard-piensa-qwen-habla.md; el código está en qwen35/.
+Ver docs/diseno/2026-12-26-alphard-piensa-qwen-habla.md; el código está en qwen35/.
 
 Por defecto la LoRA es de 16 bits (pesos en fp16, ~8,5 GB, caben en los 16 GB de la T4): Unsloth no
 recomienda QLoRA en Qwen3.5 porque la cuantización a 4 bits lo cambia más que a otros modelos.

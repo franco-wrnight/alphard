@@ -380,7 +380,7 @@ el presupuesto que decide el Mind, y propone comandos de terminal como llamadas 
   - pesos de la mezcla del spec;
   - `--max-len 4096`;
   - `<pensamiento>` de muestra técnico y de charla.
-- Modify: `voice/README.md`, `docs/2026-12-26-alphard-piensa-qwen-habla.md` (estado)
+- Modify: `voice/README.md`, `docs/diseno/2026-12-26-alphard-piensa-qwen-habla.md` (estado)
 
 - [ ] **Step 1:** Prueba corta en la T4 por el puente MCP: 40 pasos, `--max-len 4096`, con datos de
   las pruebas de las Tasks 4 a 6. Registrar la memoria máxima, los segundos por paso y la

@@ -39,7 +39,7 @@ mezclar frases felices, tristes y tranquilas, y escribirlas como le hablarías d
 
 ## Paso 2: atención (previa a la red generativa)
 
-Diseño y ecuaciones en `docs/2026-12-24-atencion-design.md`.
+Diseño y ecuaciones en `docs/diseno/2026-12-24-atencion-design.md`.
 
 | | Tarea | Quién |
 |---|---|---|
