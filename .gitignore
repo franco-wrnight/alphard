@@ -1,16 +1,21 @@
-# Binarios (sin extensión, junto a su fuente)
+# Binarios (sin extensión, junto a su fuente; `make` los compila)
 /src/main
 /src/train
 /src/explore
 /src/chat
-/src/test_*
-!/src/test_*.cpp
-/src/test_vector
-/src/test_training
 /src/think
-/src/test_json_out
+/build/
 *.o
 
+# Restos de LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+/docs/informe/*.pdf
 # Datos generados: se rehacen con scripts/ y src/
 /models/
 /src/embeddings.txt

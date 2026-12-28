@@ -9,11 +9,8 @@
 int main() {
     std::ifstream archivo;
     const char* rutas[] = {
-        "palabras_es.txt",
-        "../palabras_es.txt",
-        "src/palabras_es.txt",
-        "/home/franco/src/alphard/palabras_es.txt",
-        "/home/franco/src/alphard/src/palabras_es.txt"
+        "data/palabras_es.txt",
+        "../data/palabras_es.txt"
     };
 
     for (const char* ruta : rutas) {

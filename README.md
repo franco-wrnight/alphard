@@ -4,19 +4,32 @@ A lightweight, from-scratch NLP and conversational engine written in **C++17** (
 
 ## Key Technical Features
 
-* **Pure C++17 Core (`src/`):** Contiguous memory layout, `-O3 -march=native -ffast-math`, and multithreaded training via `pthread`.
+* **Pure C++17 Core (`src/`):** Standard library only, `-O3 -march=native`, contiguous embedding matrices and lock-free multithreaded training (`std::thread`, Hogwild style).
 * **Embeddings & Custom Negative Sampling:** Word2Vec-style embeddings trained on cleaned Spanish Wikipedia vocabulary with custom negative sampling tables and cosine-similarity exploration.
 * **Attention & State Modulation:** Two-head scaled dot-product attention inside `Mind`, with dynamic state parameters (e.g., acetylcholine-driven focus) modulating conversational behavior.
 * **Voice v2 Architecture:** Modernized training pipeline incorporating the **Muon** optimizer and **Warmup-Stable-Decay (WSD)** learning-rate schedule.
-* **Self-Contained Verification:** Standalone C++ test binaries (`test_*.cpp`) covering internal state and mood dynamics.
+* **Self-Contained Verification:** Standalone C++ tests (`src/tests/`) and Python tests (`voice/tests/`), run together with `make test`.
 
 ## Repository Structure
 
 ```text
 alphard/
-├── data/          # Vocabulary lists and corpus preprocessing artifacts
-├── docs/          # Architecture notes and design iterations
-├── scripts/       # Data preparation and auxiliary Python utilities
-├── src/           # C++17 engine (train.cpp, explore.cpp, chat.cpp, think.cpp, test_*.cpp)
-├── voice/         # v2 model architecture (Muon, WSD)
-└── ROADMAP.md     # Planned milestones and experiments
+├── Makefile       # make (tools), make test (C++ and Python tests)
+├── ROADMAP.md     # Research phases and next tasks
+├── data/          # Word lists, evaluation sets, benchmark and hand-written data
+├── docs/
+│   ├── diseno/        # Design notes (attention, mood, voice, resources)
+│   ├── informe/       # LaTeX research report and roadmap
+│   └── superpowers/   # Specs and implementation plans
+├── scripts/       # Wikipedia download, cleaning and vocabulary
+├── src/           # C++17 engine: Mind, mood, attention, embeddings, chat, think
+│   └── tests/     # C++ tests
+└── voice/         # Language models: from-scratch GPT (v1, v2), Qwen3.5 LoRA, data generators
+```
+
+## Build
+
+```bash
+make          # src/train, src/explore, src/chat, src/think, src/main
+make test     # C++ tests in build/tests and Python tests in voice/tests
+```
