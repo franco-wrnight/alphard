@@ -19,8 +19,10 @@ COMMIT = "48ee9e9"  # repo state the run is pinned to
 OUT = os.path.join(HERE, "lora_v1")
 
 RUNNER = r'''
-import json, os, subprocess, time
-DATA = '/kaggle/input/alphard-lora-v1'
+import glob, json, os, subprocess, time
+# Kaggle has mounted attached datasets at more than one path layout; find it by its manifest.
+DATA = os.path.dirname(glob.glob('/kaggle/input/**/mezcla.json', recursive=True)[0])
+print('datos en', DATA)
 W = '/kaggle/working'
 MIX = json.load(open(f'{DATA}/mezcla.json'))
 DATA_ARGS = ' '.join(f'{DATA}/{f}:{w}' for f, w in MIX['weights'].items())
@@ -104,10 +106,11 @@ print('códigos de salida', codes)
 assert not any(codes.values()), 'la prueba falló: ver /kaggle/working/prueba*.log'"""),
     ("markdown", "## Época\n\nAl llegar a `--max-hours` guarda LoRA y optimizador; correr de nuevo con esta salida como input sigue desde ahí."),
     ("code", """import shutil
-PREV = '/kaggle/input/alphard-lora-v1-train'  # previous run's output, if attached
+# A previous run's output, if attached as input, holds r32/lora and r64/lora.
 for r in RANKS:
-    if os.path.exists(f'{PREV}/r{r}/lora') and not os.path.exists(f'{W}/r{r}'):
-        shutil.copytree(f'{PREV}/r{r}', f'{W}/r{r}')
+    prev = glob.glob(f'/kaggle/input/**/r{r}/lora', recursive=True)
+    if prev and not os.path.exists(f'{W}/r{r}'):
+        shutil.copytree(os.path.dirname(prev[0]), f'{W}/r{r}')
         print(f'[{r}] sigo desde la corrida anterior')
 hours = max(0.5, 11.3 - (time.time() - T0) / 3600 - 0.6)  # Kaggle stops at 12 h; 0.6 h for export
 print(f'--max-hours {hours:.2f}')
