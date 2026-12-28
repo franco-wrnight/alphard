@@ -1,0 +1,831 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[spanish,es-noquoting,es-nodecimaldot,es-tabla]{babel}
+
+% ---------------------------------------------------------------
+% Core mathematics packages
+% ---------------------------------------------------------------
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage{bm}            % bold math symbols
+
+% ---------------------------------------------------------------
+% Algorithms
+% ---------------------------------------------------------------
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+
+% ---------------------------------------------------------------
+% Graphics, figures, and plots
+% ---------------------------------------------------------------
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{subcaption}    % subfigure environment for side-by-side figures
+\usepackage{adjustbox}     % fallback rescaling for wide TikZ diagrams
+
+% ---------------------------------------------------------------
+% Tables
+% ---------------------------------------------------------------
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{siunitx}       % decimal-aligned columns, SI units
+
+% ---------------------------------------------------------------
+% Cross-referencing and citations
+% ---------------------------------------------------------------
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+% ---------------------------------------------------------------
+% Typography
+% ---------------------------------------------------------------
+\usepackage{microtype}
+\usepackage{parskip}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% ---------------------------------------------------------------
+% Page layout
+% ---------------------------------------------------------------
+\usepackage[margin=2.5cm]{geometry}
+
+% ---------------------------------------------------------------
+% Miscellaneous
+% ---------------------------------------------------------------
+\usepackage{xcolor}
+\usepackage{todonotes}     % \todo{} markers for placeholders
+
+% ---------------------------------------------------------------
+% Theorem environments (amsthm)
+% ---------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}{Assumption}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% ---------------------------------------------------------------
+% Notation macros (computational and applied mathematics)
+% ---------------------------------------------------------------
+% Norms and inner products
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\normF}[1]{\left\lVert #1 \right\rVert_{\mathrm{F}}}
+\newcommand{\ip}[2]{\left\langle #1,\, #2 \right\rangle}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+
+% Calculus and optimisation
+\newcommand{\grad}{\nabla}
+\newcommand{\Hess}{\nabla^2}
+\newcommand{\Lapl}{\Delta}
+\newcommand{\divergence}{\operatorname{div}}
+\newcommand{\curl}{\operatorname{curl}}
+
+% Function spaces
+\newcommand{\Lp}[1]{L^{#1}}
+\newcommand{\Sob}[2]{H^{#1}(#2)}
+\newcommand{\SobZ}[2]{H^{#1}_0(#2)}
+
+% Operators and matrices
+\newcommand{\bA}{\mathbf{A}}
+\newcommand{\bB}{\mathbf{B}}
+\newcommand{\bJ}{\mathbf{J}}
+\newcommand{\bK}{\mathbf{K}}
+\newcommand{\bI}{\mathbf{I}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\by}{\mathbf{y}}
+\newcommand{\bz}{\mathbf{z}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\bv}{\mathbf{v}}
+
+% Probability and statistics
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\indicator}{\mathbf{1}}
+
+% Asymptotic notation
+\newcommand{\bigO}[1]{\mathcal{O}\!\left(#1\right)}
+\newcommand{\smallO}[1]{o\!\left(#1\right)}
+
+% Common domains
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\C}{\mathbb{C}}
+
+% Iterates and step sizes
+\newcommand{\xk}{x_k}
+\newcommand{\alphak}{\alpha_k}
+\newcommand{\etak}{\eta_k}
+
+% ---------------------------------------------------------------
+% Spanish environments and project macros
+% ---------------------------------------------------------------
+\theoremstyle{definition}
+\newtheorem{definicion}{Definición}[section]
+\newtheorem{hipotesis}{Hipótesis}
+\theoremstyle{remark}
+\newtheorem{observacion}{Observación}[section]
+\crefname{definicion}{Definición}{Definiciones}
+\crefname{hipotesis}{Hipótesis}{Hipótesis}
+\crefname{observacion}{Observación}{Observaciones}
+\crefname{table}{Tabla}{Tablas}
+\crefname{figure}{Figura}{Figuras}
+\crefname{section}{Sección}{Secciones}
+\crefname{algocf}{Algoritmo}{Algoritmos}
+\SetAlgorithmName{Algoritmo}{algoritmo}{Lista de algoritmos}
+\SetKwInput{KwIn}{Entrada}
+\SetKwInput{KwOut}{Salida}
+\DeclareUrlCommand{\file}{\urlstyle{tt}}
+\newcommand{\fase}[1]{\textbf{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title{Alphard: auditoría, escalamiento algorítmico\\
+  y plan de investigación para una memoria semántica en grafo}
+\author{Franco\\
+  Universidad Técnica Federico Santa María}
+\date{28 de diciembre de 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  Este informe reúne el trabajo de una sesión sobre el repositorio Alphard: la limpieza del
+  historial de git, el estado del cómputo disponible, la búsqueda de datos y de cómputo para
+  estudiantes, una auditoría del código fuente y un plan de investigación por fases. El
+  objetivo del proyecto es el escalamiento algorítmico: obtener más capacidad funcional con
+  mejores algoritmos y mejor organización, no con más parámetros. La auditoría concluye que
+  Alphard es hoy un sistema simbólico y vectorial a nivel de palabra, bien probado, sin
+  ninguna comparación con presupuesto de cómputo igual. Se propone una memoria semántica en
+  grafo (AST) con afirmaciones tratadas como objetos, recuperación por activación con
+  presupuesto acotado y consolidación durante el sueño, junto con experimentos capaces de
+  refutarla. El plan prioriza mediciones y ablaciones en CPU antes de cualquier
+  implementación nueva, y reserva la GPU para el experimento central: un modelo de lenguaje
+  propio pequeño con memoria frente a uno mayor sin ella, con el mismo cómputo de
+  entrenamiento.
+\end{abstract}
+
+\tableofcontents
+
+% =============================================================
+\section{Resumen de la sesión}\label{sec:sesion}
+% =============================================================
+
+\subsection{Historial y orden del repositorio}
+
+\begin{itemize}
+  \item Se separaron los cambios pendientes en commits por categoría (\file{docs}, \file{data},
+    \file{chat}, \file{voice}, \file{chore}) y se subieron a GitHub.
+  \item Se eliminó la línea \file{Co-Authored-By} de los once commits que la tenían. El
+    historial se reescribió conservando autores, fechas y contenido, y se publicó con
+    \file{--force-with-lease}. Después se borraron la rama de respaldo y las referencias que
+    dejó la reescritura: ningún commit alcanzable la conserva. El uso de agentes de IA se
+    declara de forma explícita en el repositorio.
+  \item El preprint (\file{docs/preprint/}) queda fuera de git por decisión del autor
+    (\file{.git/info/exclude}).
+  \item Orden nuevo: \file{Makefile} con \file{make} y \texttt{make test}; pruebas de C++ en
+    \file{src/tests/}; lista de palabras en \file{data/}; notas de diseño en
+    \file{docs/diseno/}; este informe en \file{docs/informe/}. Se eliminó
+    \file{src/vector.cpp}, que repetía definiciones ya completas en \file{src/vector.hpp} y no
+    compilaba junto con él.
+\end{itemize}
+
+\subsection{Cómputo en Azure}
+
+La suscripción es \emph{Azure for Students}, con tope de gasto y unos 100 USD de crédito. Se
+registraron los proveedores \file{Microsoft.Compute} y \file{Microsoft.Storage} y se leyó la
+cuota en \file{eastus}: todas las familias de GPU actuales (T4, A10, A100, H100) tienen límite
+0, el total regional es de 6 vCPU y el de Spot, de 3. Las solicitudes de aumento para la
+familia A100 y para el total regional fueron rechazadas con \file{ResourceNotAvailableForOffer}:
+la oferta para estudiantes no admite esa vía. \Cref{tab:precios} resume los precios de lista
+consultados en la API pública de precios, que sirven de referencia aunque hoy no se pueden usar.
+
+\begin{table}[ht]
+\centering
+\caption{Precios de lista en \texttt{eastus}, Linux, USD por hora.}
+\label{tab:precios}
+\begin{tabular}{lllrr}
+\toprule
+Máquina & GPU & Memoria & Normal & Spot \\
+\midrule
+NC4as\_T4\_v3 & T4 & 16 GB & 0,526 & 0,180 \\
+NV36ads\_A10\_v5 & A10 & 24 GB & 3,200 & 0,591 \\
+NC24ads\_A100\_v4 & A100 & 80 GB & 3,673 & 0,679 \\
+NC40ads\_H100\_v5 & H100 & 94 GB & 6,980 & 1,560 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Datos para la voz}
+
+Los datos propios verificados suman 139 ejemplos (40 de álgebra lineal, 37 de cálculo
+multivariable, 46 de programación competitiva y 16 de terminal), frente a los 12.000
+previstos. Hay además 4.000 trazas en inglés y 26.710 instrucciones en español en Drive. Las
+fuentes abiertas elegidas para completar el razonamiento en español son:
+
+\begin{itemize}
+  \item \file{nvidia/Nemotron-Post-Training-Dataset-v2}, división \file{multilingual_es}:
+    unos 935 mil ejemplos, licencia CC-BY-4.0 según su ficha.
+  \item \file{HuggingFaceH4/Multilingual-Thinking}: unas mil trazas traducidas.
+  \item \file{daipath/multilingual-math-20k}: GSM8K y OpenR1-Math traducidos; acceso con
+    aprobación manual, uso de investigación.
+  \item \url{https://diccionariochileno.cl}: chilenismos con significado y ejemplo. Su
+    \file{robots.txt} permite la lectura; el sitio declara derechos de autor sin licencia, así
+    que solo sirve para uso personal.
+\end{itemize}
+
+No se encontró ningún corpus conversacional de chilenismos ni versiones grandes en español de
+NuminaMath u OpenR1.
+
+\subsection{Decisiones del cuestionario}
+
+\begin{itemize}
+  \item Presupuesto: una prueba corta, un entrenamiento completo y una reserva. GPU preferida:
+    A100 Spot. Una sola máquina virtual simple.
+  \item Entrenamiento de la LoRA: largo máximo de 8.192 tokens y rango 32.
+  \item Prioridades: matemáticas, programación, terminal de Linux con herramienta y manejo de
+    herramientas diversas, incluidas las de Parrot y Kali. La charla va al final.
+  \item Personalidad dinámica: cambia con el estado del Mind. Los chilenismos aparecen solo si
+    la persona habla con ellos, siempre con coherencia.
+  \item Éxito: el benchmark propio de 20 preguntas y una charla en la que el ánimo se note sin
+    perder coherencia.
+\end{itemize}
+
+\subsection{Qué podrá generar la voz basada en Qwen}
+
+El contexto nativo de Qwen3.5-4B es de 262.144 tokens, valor leído de la cabecera del GGUF
+local (\file{qwen35.context_length}). En la RX 480 de 4 GB el límite práctico lo fija la caché
+de claves y valores: entre 4.096 y 8.192 tokens. Con 8.192, una respuesta admite hasta 3.072
+tokens de razonamiento y unos 2.000 a 3.000 de respuesta, es decir, unas 1.500 a 2.000
+palabras en español. No se dan puntajes de capacidad sin medirlos. Lo esperable de un modelo
+de 4B cuantizado a 4 bits es un desempeño bueno en ejercicios típicos de pregrado y en
+comandos habituales, regular en problemas largos o difíciles, y malo en datos poco comunes,
+que tiende a inventar. La LoRA cambia idioma, formato, uso de herramientas y personalidad; no
+aumenta mucho la capacidad de razonamiento.
+
+\subsection{Cómputo gratuito para estudiantes}
+
+\begin{itemize}
+  \item \textbf{NLHPC} (Leftraru Epu, Universidad de Chile): acceso sin costo para académicos de
+    universidades chilenas, con 12 GPU AMD Instinct MI210, compatibles con PyTorch por ROCm. No
+    se pudo confirmar si un estudiante puede pedir una cuenta solo o necesita un patrocinante
+    \citep{nlhpc}.
+  \item \textbf{CCTVal, USM}: centro de datos que atiende a la universidad desde 2006; no hay
+    información pública actual sobre GPU para estudiantes.
+  \item \textbf{Kaggle} (30 h de GPU por semana) y \textbf{Colab}: sin postulación. Programas
+    como Modal o Lightning AI ofrecen créditos con cifras que no coinciden entre fuentes.
+\end{itemize}
+
+\subsection{Modelo propio frente a Qwen}
+
+Con la regla de unos 20 tokens por parámetro \citep{hoffmann2022} y el costo de $6ND$ FLOPs
+para $N$ parámetros y $D$ tokens, entrenar desde cero un modelo de 4B requiere
+\begin{equation}\label{eq:flops4b}
+  C = 6 \cdot (4 \times 10^{9}) \cdot (8 \times 10^{10}) \approx 1{,}9 \times 10^{21}
+  \text{ FLOPs}.
+\end{equation}
+Con una A100 a 312 TFLOP/s nominales en bf16 y un aprovechamiento supuesto del 40 \%, eso
+equivale a unas 4.300 horas de A100, cerca de 15.700 USD a precio normal. Un modelo de 1B,
+con el mismo criterio, necesita unas 270 horas. Son estimaciones, no mediciones. La conclusión
+es que el modelo propio no puede reemplazar a Qwen como voz con este presupuesto, pero es el
+banco de pruebas correcto para el escalamiento algorítmico (\cref{sec:qwen}).
+
+% =============================================================
+\section{Auditoría del repositorio}\label{sec:auditoria}
+% =============================================================
+
+\subsection{Mediciones de la sesión}
+
+\begin{table}[ht]
+\centering
+\caption{Mediciones hechas el 28 de diciembre de 2026.}\label{tab:mediciones}
+\begin{tabularx}{\linewidth}{lY}
+\toprule
+Qué & Resultado \\
+\midrule
+Pruebas de C++ & 10 de 10 pasan (\texttt{make test}) \\
+Pruebas de Python & 32 de 32 pasan en unos 8 a 10 s \\
+Vectores & 57.496 palabras de 100 dimensiones (\file{models/full/vectors.txt}) \\
+Calidad de los vectores & 17 de 30 parejas entre los 10 vecinos; analogías: 15 de 19 en el
+  primer lugar y 19 de 19 entre los 5 primeros (\file{src/explore}) \\
+Un turno de \file{src/think} & 1,0 s y 59 MB de RAM máxima, casi todo en cargar los vectores
+  desde texto \\
+Recuerdos guardados & 12 enlaces (\file{models/full/memories.tsv}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Los conjuntos de evaluación de los vectores son pequeños (30 parejas y 19 analogías): sirven
+para detectar errores graves, no para comparar métodos.
+
+\subsection{Motor de C++}
+
+\begin{table}[ht]
+\centering
+\caption{Componentes de \texttt{src/}: estado, costo y límites.}\label{tab:cpp}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.6cm}YYY}
+\toprule
+Componente & Qué hace y dónde & Costo y estado & Límites \\
+\midrule
+Vectores (skip-gram con muestreo negativo \citep{mikolov2013}) &
+  \file{src/train.cpp}, \file{train_pair} en \file{src/training.hpp},
+  \file{build_negative_table} en \file{src/sampler.hpp}; ventana 5, 5 negativos, hilos sin
+  candados &
+  $\bigO{T \cdot w \cdot 6 \cdot d}$ por época; completo, probado y medido &
+  Un vector por palabra, sin sentidos ni subpalabras; 100 dimensiones \\
+\addlinespace
+Modelo y vecinos &
+  \file{nearest} y \file{load_lexicon} en \file{src/model.hpp} &
+  $\bigO{V d}$ por consulta, unos $5{,}7 \times 10^{6}$ productos; completo &
+  Sin índice; carga desde texto \\
+\addlinespace
+Ánimo &
+  \file{Mood} en \file{src/mood.hpp}: 4 variables rápidas con acople lineal $4 \times 4$ y 4
+  lentas &
+  $\bigO{1}$ por mensaje; completo y probado &
+  Todo fijado a mano; sin evaluación de su aporte \\
+\addlinespace
+Atención &
+  \file{scaled_dot_attention} en \file{src/attention.hpp}; \file{attend} en
+  \file{src/mind.hpp} &
+  $\bigO{n^{2} d}$ con $n$ palabras; completo &
+  $W_Q, W_K, W_V$ vacías, o sea, identidad: la cabeza 1 queda casi pareja \\
+\addlinespace
+Tono &
+  \file{ToneSense} en \file{src/tone.hpp} &
+  $\bigO{V d}$ al partir; completo &
+  Léxico fijo, sin negaciones \\
+\addlinespace
+Recuerdos &
+  \file{Memory} y \file{RewardTracker} en \file{src/conversation.hpp} &
+  $\bigO{\log M}$ con claves de texto; completo &
+  Pares sin entidades, tiempo ni procedencia \\
+\addlinespace
+Puente &
+  \file{src/think.cpp}, \file{src/json_out.hpp} &
+  completo y probado &
+  Único contrato de datos entre módulos \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En términos computacionales, las ocho variables de ánimo funcionan como controladores de
+hiperparámetros: la noradrenalina fija la temperatura del sorteo; la acetilcolina, el foco de
+la atención; la serotonina, cuántos mensajes previos entran al contexto; acetilcolina y
+dopamina, el peso de los recuerdos; el GABA amortigua los cambios; el cortisol desplaza las
+bases; la oxitocina acelera la vuelta a la base y la melatonina acumula cansancio. Es un
+control adaptativo defendible, pero ninguna variable tiene todavía una ablación.
+
+No existen en el código, después de buscarlos: MoE, kernels propios, Vulkan, SIMD, OpenMP,
+código de abliteración ni máscara de documento. El modelo \emph{heretic} es externo y ya
+abliterado.
+
+\subsection{La voz: cuatro caminos distintos}
+
+\begin{enumerate}
+  \item \textbf{GPT propio, línea base} (\file{voice/model.py}, \file{voice/train.py}): unos
+    27 M de parámetros; llegó al paso 1.000 de 10.000 con pérdida de validación 4,648 y unos
+    12.000 tokens por segundo en una T4.
+  \item \textbf{GPT propio, versión 2} (\file{voice/model_v2.py}, \file{voice/train_v2.py},
+    \file{voice/muon.py}): RoPE, QK-norm, RMSNorm, ReLU$^2$, Muon y calendario WSD; 6 capas,
+    ancho 512, contexto 512. Nunca se entrenó más allá de la prueba mínima en CPU.
+  \item \textbf{Ajuste fino del GPT propio} (\file{voice/sft.py}): código listo, sin resultados.
+  \item \textbf{Qwen3.5-4B con LoRA} (\file{voice/qwen35/}): código y pruebas listos, ninguna
+    LoRA entrenada.
+\end{enumerate}
+
+El cuarto camino usa Alphard como controlador de un modelo ajeno. Lo que permite medir es el
+control, no una capacidad propia.
+
+\subsection{Brechas transversales}
+
+\begin{enumerate}
+  \item No hay ninguna medición de si el Mind sirve: \file{data/eval_chat.txt} no existe.
+  \item Ninguna variable de ánimo tiene una ablación.
+  \item No se miden FLOPs, latencia por módulo ni memoria por componente.
+  \item Falta un registro por corrida con commit, configuración, datos y semilla.
+\end{enumerate}
+
+% =============================================================
+\section{Mecanismos de escalamiento algorítmico}\label{sec:mecanismos}
+% =============================================================
+
+\Cref{tab:mecanismos} ordena los mecanismos según su encaje con los objetivos de Alphard y con
+el hardware disponible. Cada uno lleva una hipótesis medible.
+
+\begin{table}[ht]
+\centering
+\caption{Mecanismos, estado e hipótesis.}\label{tab:mecanismos}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{2.6cm}YY}
+\toprule
+Mecanismo & Estado & Hipótesis medible & Riesgo \\
+\midrule
+Memoria semántica y recuperación & \file{Memory} de pares & Un GPT de 36 M con AST iguala en
+  preguntas de hechos a uno de unas 4 veces más parámetros sin AST, a igual cómputo &
+  Recuperación mala que empeora; latencia \\
+\addlinespace
+Cómputo condicional dirigido por el Mind & Compuerta diseñada en
+  \file{voice/deliberacion.py} & Igual o más aciertos por token de razonamiento que un
+  presupuesto fijo, con a lo más el 70 \% de los tokens & Que equivalga a un clasificador
+  simple \\
+\addlinespace
+Neuromodulación como control & Implementada y fija & Cada variable supera a una constante
+  bien elegida y a una modulación al azar & Puede no aportar nada \\
+\addlinespace
+Calidad de datos & Opción lista en \file{voice/prepare_data.py} & Menos bits por byte a igual
+  cómputo & El tokenizador cambia \\
+\addlinespace
+Jerarquías & No existe & Latencia sublineal al crecer la memoria & Complejidad \\
+\addlinespace
+Destilación & Generadores por NIM & Muestras por punto de mejora & Contaminación del
+  benchmark \\
+\addlinespace
+Atención dispersa & Atención sin entrenar & No aplica aún & Ahorro mínimo a esta escala \\
+\addlinespace
+MoE y ruteo & No existe & No aplica & Bajo 100 M parámetros el ruteo cuesta más de lo que
+  ahorra \\
+\addlinespace
+Kernels propios & No existe & No aplica antes de perfilar & Velocidad sin capacidad \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{observacion}\label{obs:afirmaciones}
+  El ahorro de unas cinco veces atribuido a reutilizar los datos de preentrenamiento en el
+  momento de responder figura en \file{docs/diseno/2026-12-26-multiplicadores-de-computo.md}
+  y no fue verificado en esta sesión.
+\end{observacion}
+
+% =============================================================
+\section{AST: memoria semántica en grafo}\label{sec:ast}
+% =============================================================
+
+Se decidió que la estructura de fondo del AST es un grafo. Un árbol no alcanza: un concepto
+tiene varios padres (una persona puede ser a la vez político, autor y actor de un hecho) y las
+relaciones causales forman ciclos. Las jerarquías se mantienen como índices encima del grafo.
+
+\subsection{Representación}
+
+\begin{definicion}[Almacén]\label{def:almacen}
+  El almacén es una tupla $\mathcal{M} = (V, A, P)$, donde $V$ es el conjunto de nodos
+  (conceptos y entidades), $A$ el de afirmaciones y $P$ el registro de episodios. Cada nodo
+  $v \in V$ tiene un identificador de 32 bits, un tipo y, opcionalmente, un vector
+  $e_v \in \R^{d}$.
+\end{definicion}
+
+\begin{definicion}[Afirmación]\label{def:afirmacion}
+  Una afirmación es una tupla
+  \begin{equation}\label{eq:afirmacion}
+    a = (s, r, o, c, [t_0, t_1), \pi, p),
+  \end{equation}
+  donde $s, o \in V$ son sujeto y objeto, $r$ es una relación con tipo, $c \in [0,1]$ es la
+  confianza, $[t_0, t_1)$ es el intervalo de validez, $\pi$ es la fuente y $p \in P$ es el
+  episodio de origen. La afirmación es un objeto propio, no una arista, para que el tiempo, la
+  procedencia y las contradicciones no requieran estructuras aparte.
+\end{definicion}
+
+\begin{definicion}[Episodio]\label{def:episodio}
+  Un episodio registra un mensaje, el estado del Mind en ese momento y las afirmaciones que el
+  turno leyó o escribió. El registro de episodios solo admite agregar.
+\end{definicion}
+
+La equivalencia entre nodos (\emph{igual a}) se resuelve con una estructura de unión y
+búsqueda de alias. Las clases y la relación \emph{parte de} forman la capa de abstracción.
+
+\subsection{Organización}
+
+No hacen falta cinco estructuras físicas. \Cref{tab:memorias} asigna cada tipo de memoria a
+una vista del mismo almacén.
+
+\begin{table}[ht]
+\centering
+\caption{Tipos de memoria como vistas de un solo almacén.}\label{tab:memorias}
+\begin{tabularx}{\linewidth}{lY}
+\toprule
+Memoria & Implementación \\
+\midrule
+Episódica & Registro de episodios $P$, solo agregar \\
+Semántica de largo plazo & Afirmaciones $A$ sobre los nodos $V$ \\
+De trabajo & Conjunto disperso de a lo más $k$ nodos activos con su nivel, dentro del Mind \\
+Asociativa & Pesos de coactivación entre nodos; generaliza la \file{Memory} actual \\
+De corto plazo & Ventana \file{context_} del Mind, que ya existe \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Recuperación con presupuesto}
+
+La recuperación parte de semillas y propaga activación por las afirmaciones, con a lo más $k$
+nodos por salto y $h$ saltos, siguiendo la idea de activación que se propaga
+\citep{collins1975}. La acetilcolina fija el foco ($k$) y la noradrenalina la profundidad y la
+exploración ($h$), lo que da a la neuromodulación una función medible.
+
+\begin{algorithm}[ht]
+\caption{Recuperación por activación con presupuesto}\label{alg:recuperacion}
+\KwIn{Consulta $q$; almacén $\mathcal{M}$; parámetros $k, h, b$ dados por el Mind}
+\KwOut{Subgrafo $S$ con confianza y fuentes}
+$F \leftarrow$ alias exactos de $q$ $\cup$ los $k$ vecinos de $e_q$ en el índice vectorial\;
+$S \leftarrow F$\;
+\For{$i \leftarrow 1$ \KwTo $h$}{
+  $C \leftarrow \emptyset$\;
+  \ForEach{$v \in F$}{
+    \tcp{a lo más $b$ afirmaciones por nodo, ordenadas por confianza}
+    \ForEach{$a$ de las $b$ mejores con $s = v$ y vigentes}{
+      $\operatorname{act}(o) \leftarrow \operatorname{act}(o) + \operatorname{act}(v)\, c_a\, w_r$\;
+      $C \leftarrow C \cup \{o\}$\;
+    }
+  }
+  $F \leftarrow$ los $k$ nodos de $C$ con mayor activación\;
+  $S \leftarrow S \cup F$\;
+}
+\Return{$S$}\;
+\end{algorithm}
+
+\begin{proposition}[Costo]\label{prop:costo}
+  Si el índice vectorial responde en $\bigO{\log N}$ con $N = \abs{V}$ y cada paso conserva a lo
+  más $k$ nodos con a lo más $b$ afirmaciones cada uno, el \cref{alg:recuperacion} cuesta
+  \begin{equation}\label{eq:costo}
+    \bigO{\log N + h\, k\, b \log k}
+  \end{equation}
+  operaciones, independiente del número total de afirmaciones.
+\end{proposition}
+
+\begin{proof}
+  Las semillas cuestan $\bigO{\log N}$ por hipótesis. En cada uno de los $h$ saltos se revisan a
+  lo más $k b$ afirmaciones, y elegir los $k$ mejores entre a lo más $k b$ candidatos con un
+  montículo de tamaño $k$ cuesta $\bigO{k b \log k}$. Sumando los $h$ saltos se obtiene
+  \cref{eq:costo}. Ningún término depende de $\abs{A}$, porque las afirmaciones de cada nodo
+  están ordenadas por confianza y solo se leen las $b$ primeras.
+\end{proof}
+
+La hipótesis sobre el índice se cumple de forma aproximada con HNSW \citep{malkov2020}; el
+recorrido completo actual (\file{nearest}) cuesta $\bigO{N d}$ y es la línea base.
+
+\subsection{Aprendizaje y actualización}
+
+\begin{itemize}
+  \item \textbf{Redundancia:} una afirmación con la misma clave $(s, r, o)$ suma evidencia y
+    sube su confianza; no se duplica.
+  \item \textbf{Contradicción:} si $r$ admite un solo valor y aparecen dos objetos, se forma un
+    conjunto en conflicto que se resuelve por confianza ponderada por fuente y por fecha. Nada
+    se borra: lo anterior queda cerrado con $t_1$.
+  \item \textbf{Revisión:} una respuesta juzgada como mala baja la confianza de las
+    afirmaciones que usó, igual que hoy \file{feedback} baja la fuerza de los enlaces.
+  \item \textbf{Consolidación:} al dormir se recorren los episodios nuevos, se unen las
+    afirmaciones repetidas, se detectan conflictos, se poda lo débil, se recalculan las
+    abstracciones y se compacta el almacén. Extiende \file{Memory::consolidate}.
+\end{itemize}
+
+\subsection{Eficiencia}
+
+\begin{itemize}
+  \item Adyacencia en formato CSR, ordenada por $(s, r)$; campos en arreglos separados; textos
+    guardados una vez y referidos por identificador.
+  \item Escrituras en un búfer delta que se fusiona al consolidar.
+  \item Identificadores de 32 bits, confianza de 8 bits y vectores en int8.
+  \item Muchos lectores y un solo escritor, el consolidador.
+\end{itemize}
+
+\subsection{Evaluación capaz de refutar el diseño}
+
+\begin{hipotesis}\label{hip:ast}
+  A igual latencia, el AST supera a la búsqueda por vectores con filtro por relación en
+  exactitud de preguntas de dos o más saltos, y su latencia crece de forma sublineal con $N$.
+\end{hipotesis}
+
+El experimento usa un mundo sintético con semilla: $N$ entidades, relaciones de uno y de
+varios valores, hechos que cambian en el tiempo, contradicciones sembradas y preguntas de uno a
+cuatro saltos con respuesta conocida, para $N$ entre $10^{3}$ y $10^{6}$. Las líneas base son
+un almacén de clave y valor, la búsqueda por vectores (recorrido completo y HNSW), un grafo
+sin confianza ni tiempo y una recuperación solo jerárquica. Se miden exactitud por número de
+saltos, latencia p50 y p95, RAM, costo de agregar un hecho, exactitud ante contradicciones,
+retención después de consolidar y costo por recuperación correcta. Si la \cref{hip:ast} falla,
+el diseño se reemplaza o se reduce a la línea base que gane.
+
+% =============================================================
+\section{Papel de Qwen}\label{sec:qwen}
+% =============================================================
+
+\begin{table}[ht]
+\centering
+\caption{Usos de un modelo preentrenado y condición de validez.}\label{tab:qwen}
+\begin{tabularx}{\linewidth}{lY}
+\toprule
+Uso & Condición \\
+\midrule
+Línea base & Se informa aparte, nunca como resultado de Alphard \\
+Juez & Dos jueces distintos \\
+Generador y maestro & Descontaminación contra el benchmark \\
+Voz diaria & Las conclusiones del preprint se limitan al aporte del control, con Qwen congelado \\
+Banco del escalamiento algorítmico & No sirve: sus 4B preentrenados impiden atribuir ganancias a
+  la arquitectura \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+El banco de pruebas es el GPT propio de 36 M, donde se controlan datos, FLOPs y tamaño. El
+experimento \emph{36 M con AST frente a unos 144 M sin AST, a igual cómputo} mide escalamiento
+algorítmico y cabe en Kaggle sin costo.
+
+% =============================================================
+\section{Integración futura}\label{sec:integracion}
+% =============================================================
+
+Hoy solo existe el contrato de \file{src/think} (JSON, versión 1). \Cref{fig:integracion}
+muestra la integración propuesta.
+
+\begin{figure}[ht]
+\centering
+\adjustbox{max width=\textwidth}{%
+\begin{tikzpicture}[
+    box/.style={draw, rounded corners, align=center, minimum width=2.6cm, minimum height=1cm},
+    >=stealth, node distance=1.2cm and 2.2cm]
+  \node[box] (msg) {Mensaje};
+  \node[box, right=of msg] (mind) {Mind (C++)\\ánimo y foco};
+  \node[box, right=of mind] (ast) {AST (C++)\\grafo y episodios};
+  \node[box, below=of mind] (voz) {Voz\\sin estado};
+  \node[box, below=of ast] (cons) {Consolidador\\único escritor};
+  \draw[->] (msg) -- (mind);
+  \draw[->] (mind.32) -- node[above, font=\small] {consulta $(k, h)$} (ast.148);
+  \draw[->] (ast.212) -- node[above, font=\small] {subgrafo} (mind.328);
+  \draw[->] (mind) -- node[left, font=\small] {pensamiento v2} (voz);
+  \draw[->] (mind.south east) -- node[below, sloped, font=\small] {episodios} (cons.north west);
+  \draw[->] (cons) -- node[right, font=\small] {al dormir} (ast);
+\end{tikzpicture}}
+\caption{Integración propuesta. El Mind es dueño del ánimo y de la memoria de trabajo; el AST,
+  del grafo y de los episodios; la voz no guarda estado.}\label{fig:integracion}
+\end{figure}
+
+\begin{itemize}
+  \item Los contratos son JSON con un campo de versión.
+  \item Si el AST no responde a tiempo, el Mind sigue sin hechos y lo marca.
+  \item La voz nunca escribe en el AST.
+  \item Una arquitectura modular permite medir y ablacionar cada pieza, y mantiene el Mind y el
+    AST en CPU.
+\end{itemize}
+
+% =============================================================
+\section{Plan por fases}\label{sec:plan}
+% =============================================================
+
+En las tablas, P es la prioridad (1 alta), D la dificultad (B, M o A) y G indica si hace falta
+GPU (no u ocasional). El \file{ROADMAP.md} del repositorio lleva el mismo plan con casillas.
+
+\newcommand{\planhead}{Tarea & Hecho cuando & Dep. & P & D & G \\}
+\newenvironment{plan}[1]
+  {\par\textbf{#1}\par\nopagebreak\small
+   \tabularx{\linewidth}{>{\raggedright\arraybackslash}p{0.9cm}YY>{\raggedright\arraybackslash}p{1.2cm}ccc}
+   \toprule ID & \planhead \midrule}
+  {\bottomrule\endtabularx\par\medskip}
+
+\begin{plan}{Fase 0: estado real}
+F0.1 & \file{docs/estado-real.md} desde esta auditoría & Cada componente marcado & n/a & 1 & B & no \\
+F0.2 & Qué significa AST y su hipótesis refutable & Un párrafo & n/a & 1 & B & no \\
+F0.3 & \file{Makefile} con \texttt{make test} (hecho) & Pasa desde un clon limpio & n/a & 1 & B & no \\
+F0.4 & \file{run.json} por corrida & Dos corridas iguales coinciden & F0.3 & 2 & B & no \\
+\end{plan}
+
+\begin{plan}{Fase 1: medir}
+F1.1 & 20 frases en \file{data/eval_chat.txt} & Revisadas & n/a & 1 & B & no \\
+F1.2 & \file{src/eval_chat.cpp} & Imprime X/20 & F1.1 & 1 & M & no \\
+F1.3 & \file{src/bench_mind.cpp}: latencia y RAM & p50 y p95 repetibles & F0.3 & 1 & B & no \\
+F1.4 & Vectores en binario & Mismos vecinos & F1.3 & 2 & B & no \\
+F1.5 & Evaluación de vectores con 200 o más casos & Error estándar & n/a & 2 & B & no \\
+\end{plan}
+
+\begin{plan}{Fase 2: experimentos con presupuesto igual}
+F2.1 & Ablación de cada variable de ánimo & Media y desviación con 5 semillas & F1.2 & 1 & M & no \\
+F2.2 & Atención: identidad, coseno y ninguna & Diferencia en el tema & F1.2 & 1 & B & no \\
+F2.3 & Compuerta contra presupuesto fijo & Aciertos por token & GGUF & 2 & M & no \\
+F2.4 & GPT v2 completo & Bits por byte & F0.4 & 2 & B & oc. \\
+F2.5 & Escalera de 3 tamaños & Curva de pérdida y cómputo & F2.4 & 2 & M & oc. \\
+\end{plan}
+
+\begin{plan}{Fase 3: AST en papel}
+F3.1 & \file{docs/ast-spec.md} & Tipos, invariantes y costos & F0.2 & 1 & M & no \\
+F3.2 & Mundo sintético con semilla & Preguntas de 1 a 4 saltos & F3.1 & 1 & M & no \\
+F3.3 & Cuatro líneas base & Costo por recuperación correcta & F3.2 & 1 & M & no \\
+\end{plan}
+
+\begin{plan}{Fase 4: AST en C++}
+F4.1 & \file{src/ast/store.hpp} con CSR & Pruebas de agregar y recorrer & F3.1 & 1 & M & no \\
+F4.2 & \cref{alg:recuperacion} & Exactitud contra F3.3 & F4.1 & 1 & A & no \\
+F4.3 & Confianza, tiempo y conflictos & Casos sembrados & F4.1 & 2 & M & no \\
+F4.4 & Consolidación & Nada correcto se pierde & F4.3 & 2 & M & no \\
+F4.5 & $N$ de $10^{3}$ a $10^{6}$ & Latencia sublineal & F4.2 & 1 & M & no \\
+\end{plan}
+
+\begin{plan}{Fase 5: Mind y AST}
+F5.1 & \file{Memory} pasa al AST & \file{test_mind} intacto & F4.1 & 1 & M & no \\
+F5.2 & $k$ y $h$ desde el ánimo; JSON v2 & Ablación como F2.1 & F4.2 & 2 & M & no \\
+F5.3 & Juicios cambian la confianza & Prueba guionada & F4.3 & 2 & B & no \\
+\end{plan}
+
+\begin{plan}{Fase 6: voz}
+F6.1 & GPT v2 con y sin hechos & Exactitud en hechos & F2.4, F5.2 & 1 & M & oc. \\
+F6.2 & 36 M con AST frente a 144 M sin AST & Tabla con 3 semillas & F6.1, F2.5 & 1 & A & oc. \\
+F6.3 & Lo mismo con Qwen congelado & Tabla aparte & F5.2 & 3 & M & no \\
+\end{plan}
+
+\begin{plan}{Fase 7: largo plazo}
+F7.1 & 1.000 conversaciones simuladas & Curva de retención & F4.4 & 2 & M & no \\
+F7.2 & Abstracciones al dormir & Menos nodos por consulta & F7.1 & 3 & A & no \\
+\end{plan}
+
+\begin{plan}{Fase 8: validar el escalamiento}
+F8.1 & F6.2 con 3 tamaños de modelo y de memoria & Ley de potencia con y sin AST & F6.2 & 2 & A & oc. \\
+F8.2 & Informe con resultados negativos & Sección del preprint & F8.1 & 2 & M & no \\
+\end{plan}
+
+Las fases 0 a 5 y la 7 corren en CPU. Las tareas F2.4, F2.5 y las fases 6 y 8 caben en las
+horas gratuitas de Kaggle: la línea base completa se estimó en unas 7,5 horas de T4.
+
+% =============================================================
+\section{Prioridades}\label{sec:prioridades}
+% =============================================================
+
+\textbf{Empezar hoy, en CPU:} F0.1, F0.2, F1.1, F1.2, F1.3 y un primer borrador de F3.1.
+
+\textbf{Después:} F1.4, F1.5, F2.1, F2.2, F3.2, F3.3, F4.1, F4.2 y F2.4.
+
+\textbf{No empezar todavía:} MoE, kernels propios, Vulkan, pesos dinámicos, F7.2, la fase 8 y
+las jerarquías del AST antes de que funcione la recuperación plana.
+
+\subsection*{Las diez primeras tareas}
+
+\begin{enumerate}
+  \item Escribir en una frase qué significa AST y qué resultado haría abandonarlo.
+  \item Escribir las 20 frases de \file{data/eval_chat.txt}.
+  \item Implementar \file{src/eval_chat.cpp} y anotar el primer puntaje.
+  \item Agregar \file{--fixed-mood} al Mind y medir de nuevo.
+  \item Apagar una variable de ánimo a la vez: 8 corridas con 5 semillas.
+  \item Medir la latencia por etapa con \file{src/bench_mind.cpp}.
+  \item Escribir la primera página de \file{docs/ast-spec.md}: nodo, afirmación y episodio.
+  \item Escribir el generador sintético con 1.000 entidades y 50 preguntas de uno y dos saltos.
+  \item Correr la línea base por vectores sobre esas preguntas: exactitud y latencia.
+  \item Escribir \file{src/ast/store.hpp} mínimo con sus pruebas.
+\end{enumerate}
+
+% =============================================================
+\section{Evaluación final}\label{sec:evaluacion}
+% =============================================================
+
+\begin{enumerate}
+  \item \textbf{Qué es Alphard hoy.} Un controlador afectivo y asociativo en C++, probado,
+    sobre vectores de palabras, con atención sin entrenar, una memoria de 12 pares y dos
+    caminos de voz sin terminar.
+  \item \textbf{Su potencial.} Real en la memoria semántica con recuperación acotada y en el
+    control del cómputo por el Mind. La neuromodulación vale lo que muestre en una ablación;
+    hoy no hay evidencia a favor ni en contra.
+  \item \textbf{Qué falta para demostrarlo.} Evaluaciones, ablaciones con presupuesto igual y
+    el experimento F6.2 sobre el GPT propio.
+  \item \textbf{Qué implementar primero.} Las mediciones F1.1 a F1.3 y la ablación F2.1, antes
+    del AST.
+  \item \textbf{Qué evitar.} MoE, kernels, pesos dinámicos, jerarquías prematuras y cualquier
+    conclusión que use la capacidad de Qwen como propia.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem[Collins and Loftus(1975)]{collins1975}
+A.~M.~Collins and E.~F.~Loftus,
+``A spreading-activation theory of semantic processing,''
+\textit{Psychological Review},
+vol.~82, no.~6, pp.~407--428, 1975.
+
+\bibitem[Hoffmann et~al.(2022)]{hoffmann2022}
+J.~Hoffmann et~al.,
+``Training compute-optimal large language models,''
+\textit{arXiv preprint} arXiv:2203.15556, 2022.
+
+\bibitem[Malkov and Yashunin(2020)]{malkov2020}
+Y.~A.~Malkov and D.~A.~Yashunin,
+``Efficient and robust approximate nearest neighbor search using hierarchical navigable small
+world graphs,''
+\textit{IEEE Transactions on Pattern Analysis and Machine Intelligence},
+vol.~42, no.~4, pp.~824--836, 2020.
+
+\bibitem[Mikolov et~al.(2013)]{mikolov2013}
+T.~Mikolov, I.~Sutskever, K.~Chen, G.~Corrado, and J.~Dean,
+``Distributed representations of words and phrases and their compositionality,''
+in \textit{Advances in Neural Information Processing Systems 26},
+2013, pp.~3111--3119.
+
+\bibitem[NLHPC(2026)]{nlhpc}
+Laboratorio Nacional de Computación de Alto Rendimiento,
+sitio institucional, \url{https://www.nlhpc.cl/}, consultado el 28 de diciembre de 2026.
+
+\end{thebibliography}
+
+\end{document}
