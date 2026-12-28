@@ -1,4 +1,4 @@
-# Binarios (sin extensión, junto a su fuente; `make` los compila)
+# Binaries built by make
 /src/main
 /src/train
 /src/explore
@@ -7,7 +7,7 @@
 /build/
 *.o
 
-# Restos de LaTeX
+# LaTeX build files
 *.aux
 *.log
 *.out

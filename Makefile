@@ -1,7 +1,6 @@
-# Alphard: compila las herramientas de src/ y corre todas las pruebas.
-#   make            herramientas (src/train, src/explore, src/chat, src/think, src/main)
-#   make test       pruebas de C++ (build/tests) y de Python (voice/tests)
-#   make clean      borra lo compilado
+#   make         build the tools in src/
+#   make test    C++ tests (build/tests) and Python tests (voice/tests)
+#   make clean
 CXX      ?= g++
 CXXFLAGS ?= -std=c++17 -Wall -Wextra
 OPT      ?= -O3 -march=native
