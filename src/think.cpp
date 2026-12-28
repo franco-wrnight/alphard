@@ -55,6 +55,9 @@ void print_reply(std::ostream& out, const std::string& message, const Reply& r, 
     key("kind");
     json_string(out, kind_name(r.kind));
     out.put(',');
+    key("text");
+    json_string(out, r.text);
+    out.put(',');
     key("state");
     json_string(out, state_name(r.state));
 
@@ -83,7 +86,8 @@ void print_reply(std::ostream& out, const std::string& message, const Reply& r, 
     });
     out << ",\"words\":";
     json_array(out, r.words, [](std::ostream& o, const std::string& w) { json_string(o, w); });
-    out << "}\n";
+    // Flush per line: the chat bridge keeps one think process and waits for each reply.
+    out << "}\n" << std::flush;
 }
 
 struct Options {
