@@ -4,7 +4,7 @@ Objetivo de investigación: **escalamiento algorítmico**. Ganar capacidad con m
 mejor organización (memoria semántica, cómputo selectivo, control del Mind), no con más parámetros.
 Toda mejora se mide contra una línea base con el mismo presupuesto de cómputo.
 
-El razonamiento completo (auditoría, mecanismos, diseño del AST y fases) está en
+El razonamiento completo (auditoría, mecanismos, diseño del MAS y fases) está en
 `docs/informe/escalamiento-algoritmico.tex`.
 
 ## Hecho
@@ -18,8 +18,11 @@ El razonamiento completo (auditoría, mecanismos, diseño del AST y fases) está
 
 ## Decisiones
 
-- **El AST es un grafo**, no un árbol: nodos (conceptos y entidades), afirmaciones como objetos con
-  confianza, tiempo y fuente, y episodios. Las jerarquías van como índice encima del grafo.
+- **MAS (mapa de abstracciones semánticas)**: un grafo multicapa. Los mismos nodos (al principio,
+  una palabra cada uno, con su información y su vector) están en todas las capas, y cada capa
+  guarda un tipo de relación (causalidad, pertenencia…). Cada capa es dispersa: en muchos pares no
+  hay relación. Una consulta elige sus capas y recorre solo la ruta desde sus semillas, con un
+  tope de nodos y saltos; el grafo completo solo se recorre al consolidar.
 - **El GPT propio es el banco de pruebas** del escalamiento algorítmico. **Qwen es un instrumento**
   (línea base, juez, generador de datos, voz diaria): sus resultados se informan aparte.
 - Fases 0 a 5 y 7 en CPU. GPU solo ocasional, en Kaggle o Colab gratis. Azure no se usa para GPU
@@ -32,7 +35,7 @@ P = prioridad (1 alta); D = dificultad (B, M, A); GPU: no u ocasional.
 | | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
 |---|---|---|---|---|---|---|---|
 | [ ] | F0.1 | `docs/estado-real.md` desde la auditoría del informe | Cada componente marcado completo, parcial o planeado | 1 | B | no | Claude |
-| [ ] | F0.2 | Qué significa AST y su hipótesis en una frase refutable | Párrafo en el informe | 1 | B | no | Franco |
+| [ ] | F0.2 | Hipótesis del MAS en una frase refutable (el nombre ya está: mapa de abstracciones semánticas) | Párrafo en el informe | 1 | B | no | Franco |
 | [x] | F0.3 | `Makefile` con `make test` | Corre todas las pruebas desde un clon limpio | 1 | B | no | Claude |
 | [ ] | F0.4 | `run.json` por corrida: commit, configuración, datos y semilla | Dos corridas iguales dan el mismo archivo | 2 | B | no | Claude |
 
@@ -71,29 +74,29 @@ hay un incendio en mi casa | - | + | fuego, bomberos, humo, llamas
 | [ ] | F2.4 | GPT v2 completo (10.000 pasos) | Bits por byte de validación | 2 | B | ocasional | Franco lanza, Claude prepara |
 | [ ] | F2.5 | Escalera de 3 tamaños del GPT | Curva de loss contra cómputo | 2 | M | ocasional | Claude |
 
-## Fase 3: AST en papel
+## Fase 3: MAS en papel
 
 | | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
 |---|---|---|---|---|---|---|---|
-| [ ] | F3.1 | `docs/ast-spec.md`: tipos, invariantes, operaciones y su costo | Revisado | 1 | M | no | Franco y Claude |
+| [ ] | F3.1 | `docs/mas-spec.md`: capas, nodos, aristas, invariantes, operaciones y su costo | Revisado | 1 | M | no | Franco y Claude |
 | [ ] | F3.2 | Generador de mundo sintético con semilla | Hechos, contradicciones y preguntas de 1 a 4 saltos | 1 | M | no | Claude |
 | [ ] | F3.3 | Líneas base: clave-valor, vectores, grafo simple, jerárquica | Costo por recuperación correcta | 1 | M | no | Claude |
 
-## Fase 4: AST en C++
+## Fase 4: MAS en C++
 
 | | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
 |---|---|---|---|---|---|---|---|
-| [ ] | F4.1 | `src/ast/store.hpp`: grafo compacto (CSR), textos internados, afirmaciones | Pruebas de agregar, buscar y recorrer | 1 | M | no | Franco y Claude |
+| [ ] | F4.1 | `src/mas/store.hpp`: un CSR por capa, nodos con su información, tabla aparte para tiempo y fuente | Pruebas de agregar, buscar y recorrer | 1 | M | no | Franco y Claude |
 | [ ] | F4.2 | Recuperación por activación con presupuesto (k, h) | Exactitud por saltos contra F3.3 | 1 | A | no | Franco y Claude |
 | [ ] | F4.3 | Confianza, tiempo y conflictos | Casos sembrados resueltos | 2 | M | no | Claude |
 | [ ] | F4.4 | Consolidación: unir, podar y compactar | Nada correcto se pierde | 2 | M | no | Claude |
 | [ ] | F4.5 | Escalar N de 10³ a 10⁶ | Latencia sublineal, o se rediseña | 1 | M | no | Claude |
 
-## Fase 5: Mind + AST
+## Fase 5: Mind + MAS
 
 | | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
 |---|---|---|---|---|---|---|---|
-| [ ] | F5.1 | `Memory` pasa al AST | `test_mind` pasa sin cambios | 1 | M | no | Claude |
+| [ ] | F5.1 | `Memory` pasa al MAS | `test_mind` pasa sin cambios | 1 | M | no | Claude |
 | [ ] | F5.2 | La acetilcolina fija k y la noradrenalina fija h; contrato JSON v2 | Ablación como en F2.1 | 2 | M | no | Claude |
 | [ ] | F5.3 | "bien" y "mal" cambian la confianza de los hechos usados | Prueba guionada | 2 | B | no | Claude |
 
@@ -101,8 +104,8 @@ hay un incendio en mi casa | - | + | fuego, bomberos, humo, llamas
 
 | | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
 |---|---|---|---|---|---|---|---|
-| [ ] | F6.1 | GPT v2 con y sin hechos del AST delante | Exactitud en preguntas de hechos | 1 | M | ocasional | Claude |
-| [ ] | F6.2 | **Experimento central:** 36 M + AST contra ~144 M sin AST, a igual cómputo | Tabla con 3 semillas | 1 | A | ocasional | Franco y Claude |
+| [ ] | F6.1 | GPT v2 con y sin hechos del MAS delante | Exactitud en preguntas de hechos | 1 | M | ocasional | Claude |
+| [ ] | F6.2 | **Experimento central:** 36 M + MAS contra ~144 M sin MAS, a igual cómputo | Tabla con 3 semillas | 1 | A | ocasional | Franco y Claude |
 | [ ] | F6.3 | Lo mismo con Qwen congelado | Tabla aparte | 3 | M | no | Claude |
 
 ## Fase 7: memoria de largo plazo
@@ -116,25 +119,25 @@ hay un incendio en mi casa | - | + | fuego, bomberos, humo, llamas
 
 | | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
 |---|---|---|---|---|---|---|---|
-| [ ] | F8.1 | F6.2 con 3 tamaños de modelo y 3 de memoria | Ley de potencia con y sin AST | 2 | A | ocasional | Franco y Claude |
+| [ ] | F8.1 | F6.2 con 3 tamaños de modelo y 3 de memoria | Ley de potencia con y sin MAS | 2 | A | ocasional | Franco y Claude |
 | [ ] | F8.2 | Informe con los resultados negativos incluidos | Sección del preprint | 2 | M | no | Franco |
 
 ## Ahora
 
-1. Escribir en una frase qué significa AST y qué resultado haría abandonarlo (F0.2).
+1. Escribir en una frase qué resultado haría abandonar el MAS (F0.2).
 2. Escribir las 20 frases de `data/eval_chat.txt` (F1.1).
 3. Implementar `src/eval_chat.cpp` y anotar el primer X/20 (F1.2).
 4. Flag `--fixed-mood` en el Mind (todo en su base) y medir de nuevo (F2.1).
 5. Apagar una variable a la vez: 8 corridas × 5 semillas (F2.1).
 6. Medir la latencia por etapa con `bench_mind` (F1.3).
-7. Página 1 de `docs/ast-spec.md`: nodo, afirmación, episodio y sus campos (F3.1).
+7. Página 1 de `docs/mas-spec.md`: capa, nodo, arista, episodio y sus campos (F3.1).
 8. Generador sintético: 1.000 entidades y 50 preguntas de 1 y 2 saltos (F3.2).
 9. Línea base por vectores sobre esas 50 preguntas: exactitud y latencia (F3.3).
-10. `src/ast/store.hpp` mínimo con sus pruebas (F4.1).
+10. `src/mas/store.hpp` mínimo con sus pruebas (F4.1).
 
 ## No empezar todavía
 
-MoE, kernels propios y Vulkan, pesos dinámicos, jerarquías del AST antes de que funcione la
+MoE, kernels propios y Vulkan, pesos dinámicos, jerarquías del MAS antes de que funcione la
 recuperación plana, y cualquier resultado del preprint que use la capacidad de Qwen como propia.
 
 ## Pendiente de la etapa anterior

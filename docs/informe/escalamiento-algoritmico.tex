@@ -132,6 +132,10 @@
 \theoremstyle{definition}
 \newtheorem{definicion}{Definición}[section]
 \newtheorem{hipotesis}{Hipótesis}
+\theoremstyle{plain}
+\newtheorem{proposicion}{Proposición}[section]
+\crefname{proposicion}{Proposición}{Proposiciones}
+\crefname{algorithm}{Algoritmo}{Algoritmos}
 \theoremstyle{remark}
 \newtheorem{observacion}{Observación}[section]
 \crefname{definicion}{Definición}{Definiciones}
@@ -166,7 +170,7 @@
   mejores algoritmos y mejor organización, no con más parámetros. La auditoría concluye que
   Alphard es hoy un sistema simbólico y vectorial a nivel de palabra, bien probado, sin
   ninguna comparación con presupuesto de cómputo igual. Se propone una memoria semántica en
-  grafo (AST) con afirmaciones tratadas como objetos, recuperación por activación con
+  grafo multicapa (MAS) con una capa por tipo de relación, recuperación por activación con
   presupuesto acotado y consolidación durante el sueño, junto con experimentos capaces de
   refutarla. El plan prioriza mediciones y ablaciones en CPU antes de cualquier
   implementación nueva, y reserva la GPU para el experimento central: un modelo de lenguaje
@@ -431,8 +435,8 @@ el hardware disponible. Cada uno lleva una hipótesis medible.
 \toprule
 Mecanismo & Estado & Hipótesis medible & Riesgo \\
 \midrule
-Memoria semántica y recuperación & \file{Memory} de pares & Un GPT de 36 M con AST iguala en
-  preguntas de hechos a uno de unas 4 veces más parámetros sin AST, a igual cómputo &
+Memoria semántica y recuperación & \file{Memory} de pares & Un GPT de 36 M con MAS iguala en
+  preguntas de hechos a uno de unas 4 veces más parámetros sin MAS, a igual cómputo &
   Recuperación mala que empeora; latencia \\
 \addlinespace
 Cómputo condicional dirigido por el Mind & Compuerta diseñada en
@@ -468,40 +472,56 @@ Kernels propios & No existe & No aplica antes de perfilar & Velocidad sin capaci
 \end{observacion}
 
 % =============================================================
-\section{AST: memoria semántica en grafo}\label{sec:ast}
+\section{MAS: mapa de abstracciones semánticas}\label{sec:ast}
 % =============================================================
 
-Se decidió que la estructura de fondo del AST es un grafo. Un árbol no alcanza: un concepto
-tiene varios padres (una persona puede ser a la vez político, autor y actor de un hecho) y las
-relaciones causales forman ciclos. Las jerarquías se mantienen como índices encima del grafo.
+El MAS es un grafo multicapa: los mismos nodos están en todas las capas y cada capa contiene
+las aristas de un solo tipo de relación, por ejemplo causalidad o pertenencia. En la mayoría
+de los pares de nodos una capa no tiene arista, así que cada capa es dispersa. Una consulta
+elige las capas que necesita y recorre solo la ruta que parte de sus nodos semilla; el resto
+del grafo no se toca. Un árbol no alcanza: un concepto tiene varios padres y las relaciones
+causales forman ciclos. Las jerarquías se obtienen de la capa de pertenencia.
 
 \subsection{Representación}
 
-\begin{definicion}[Almacén]\label{def:almacen}
-  El almacén es una tupla $\mathcal{M} = (V, A, P)$, donde $V$ es el conjunto de nodos
-  (conceptos y entidades), $A$ el de afirmaciones y $P$ el registro de episodios. Cada nodo
-  $v \in V$ tiene un identificador de 32 bits, un tipo y, opcionalmente, un vector
-  $e_v \in \R^{d}$.
+\begin{definicion}[Grafo multicapa]\label{def:almacen}
+  El MAS es una tupla $\mathcal{M} = (V, \{E_r\}_{r \in R}, P)$, donde $V$ es el conjunto de
+  nodos, $R$ el conjunto de tipos de relación, $E_r \subseteq V \times V$ las aristas de la
+  capa $r$ y $P$ el registro de episodios. Cada nodo $v \in V$ es al principio una palabra, con
+  su información (forma base, formas escritas, frecuencia, rareza) y su vector
+  $e_v \in \R^{d}$ de \file{models/full/vectors.txt}.
 \end{definicion}
 
-\begin{definicion}[Afirmación]\label{def:afirmacion}
-  Una afirmación es una tupla
+\begin{definicion}[Arista]\label{def:afirmacion}
+  Una arista de la capa $r$ es una tupla
   \begin{equation}\label{eq:afirmacion}
-    a = (s, r, o, c, [t_0, t_1), \pi, p),
+    a = (s, r, o, c),
   \end{equation}
-  donde $s, o \in V$ son sujeto y objeto, $r$ es una relación con tipo, $c \in [0,1]$ es la
-  confianza, $[t_0, t_1)$ es el intervalo de validez, $\pi$ es la fuente y $p \in P$ es el
-  episodio de origen. La afirmación es un objeto propio, no una arista, para que el tiempo, la
-  procedencia y las contradicciones no requieran estructuras aparte.
+  donde $s, o \in V$ son origen y destino y $c \in [0,1]$ es su peso o confianza. Los datos que
+  solo algunas aristas necesitan (intervalo de validez $[t_0, t_1)$, fuente $\pi$ y episodio de
+  origen $p$) van en una tabla aparte indexada por la arista, para que el recorrido lea solo
+  cuatro campos.
 \end{definicion}
 
 \begin{definicion}[Episodio]\label{def:episodio}
-  Un episodio registra un mensaje, el estado del Mind en ese momento y las afirmaciones que el
-  turno leyó o escribió. El registro de episodios solo admite agregar.
+  Un episodio registra un mensaje, el estado del Mind en ese momento y las aristas que el turno
+  leyó o escribió. El registro de episodios solo admite agregar.
 \end{definicion}
 
+\begin{observacion}\label{obs:sentidos}
+  Un nodo por palabra mezcla los sentidos de las palabras ambiguas (\emph{banco} de plaza y de
+  dinero). El formato permite dividir un nodo en sentidos más adelante sin rehacer el almacén.
+\end{observacion}
+
+\begin{observacion}\label{obs:recorrido}
+  Recorrer las capas elegidas por completo cuesta $\bigO{\abs{V} + \sum_{r \in R_q} \abs{E_r}}$.
+  Ese costo crece con la memoria y solo se paga al consolidar. Una consulta recorre únicamente
+  la ruta acotada del \cref{alg:recuperacion}, cuyo costo no depende del tamaño del grafo
+  (\cref{prop:costo}).
+\end{observacion}
+
 La equivalencia entre nodos (\emph{igual a}) se resuelve con una estructura de unión y
-búsqueda de alias. Las clases y la relación \emph{parte de} forman la capa de abstracción.
+búsqueda de alias.
 
 \subsection{Organización}
 
@@ -516,7 +536,7 @@ una vista del mismo almacén.
 Memoria & Implementación \\
 \midrule
 Episódica & Registro de episodios $P$, solo agregar \\
-Semántica de largo plazo & Afirmaciones $A$ sobre los nodos $V$ \\
+Semántica de largo plazo & Aristas $E_r$ de cada capa sobre los nodos $V$ \\
 De trabajo & Conjunto disperso de a lo más $k$ nodos activos con su nivel, dentro del Mind \\
 Asociativa & Pesos de coactivación entre nodos; generaliza la \file{Memory} actual \\
 De corto plazo & Ventana \file{context_} del Mind, que ya existe \\
@@ -526,22 +546,22 @@ De corto plazo & Ventana \file{context_} del Mind, que ya existe \\
 
 \subsection{Recuperación con presupuesto}
 
-La recuperación parte de semillas y propaga activación por las afirmaciones, con a lo más $k$
+La recuperación parte de semillas y propaga activación por las aristas, con a lo más $k$
 nodos por salto y $h$ saltos, siguiendo la idea de activación que se propaga
 \citep{collins1975}. La acetilcolina fija el foco ($k$) y la noradrenalina la profundidad y la
 exploración ($h$), lo que da a la neuromodulación una función medible.
 
 \begin{algorithm}[ht]
 \caption{Recuperación por activación con presupuesto}\label{alg:recuperacion}
-\KwIn{Consulta $q$; almacén $\mathcal{M}$; parámetros $k, h, b$ dados por el Mind}
+\KwIn{Consulta $q$; MAS $\mathcal{M}$; capas $R_q \subseteq R$; parámetros $k, h, b$ dados por el Mind}
 \KwOut{Subgrafo $S$ con confianza y fuentes}
 $F \leftarrow$ alias exactos de $q$ $\cup$ los $k$ vecinos de $e_q$ en el índice vectorial\;
 $S \leftarrow F$\;
 \For{$i \leftarrow 1$ \KwTo $h$}{
   $C \leftarrow \emptyset$\;
   \ForEach{$v \in F$}{
-    \tcp{a lo más $b$ afirmaciones por nodo, ordenadas por confianza}
-    \ForEach{$a$ de las $b$ mejores con $s = v$ y vigentes}{
+    \tcp{a lo más $b$ aristas por nodo, ordenadas por confianza}
+    \ForEach{$a \in E_r$, $r \in R_q$, entre las $b$ mejores con $s = v$}{
       $\operatorname{act}(o) \leftarrow \operatorname{act}(o) + \operatorname{act}(v)\, c_a\, w_r$\;
       $C \leftarrow C \cup \{o\}$\;
     }
@@ -552,20 +572,20 @@ $S \leftarrow F$\;
 \Return{$S$}\;
 \end{algorithm}
 
-\begin{proposition}[Costo]\label{prop:costo}
+\begin{proposicion}[Costo]\label{prop:costo}
   Si el índice vectorial responde en $\bigO{\log N}$ con $N = \abs{V}$ y cada paso conserva a lo
-  más $k$ nodos con a lo más $b$ afirmaciones cada uno, el \cref{alg:recuperacion} cuesta
+  más $k$ nodos con a lo más $b$ aristas cada uno, el \cref{alg:recuperacion} cuesta
   \begin{equation}\label{eq:costo}
     \bigO{\log N + h\, k\, b \log k}
   \end{equation}
-  operaciones, independiente del número total de afirmaciones.
-\end{proposition}
+  operaciones, independiente del número total de aristas del grafo.
+\end{proposicion}
 
 \begin{proof}
   Las semillas cuestan $\bigO{\log N}$ por hipótesis. En cada uno de los $h$ saltos se revisan a
-  lo más $k b$ afirmaciones, y elegir los $k$ mejores entre a lo más $k b$ candidatos con un
+  lo más $k b$ aristas, y elegir los $k$ mejores entre a lo más $k b$ candidatos con un
   montículo de tamaño $k$ cuesta $\bigO{k b \log k}$. Sumando los $h$ saltos se obtiene
-  \cref{eq:costo}. Ningún término depende de $\abs{A}$, porque las afirmaciones de cada nodo
+  \cref{eq:costo}. Ningún término depende de $\sum_{r} \abs{E_r}$, porque las aristas de cada nodo
   están ordenadas por confianza y solo se leen las $b$ primeras.
 \end{proof}
 
@@ -575,22 +595,22 @@ recorrido completo actual (\file{nearest}) cuesta $\bigO{N d}$ y es la línea ba
 \subsection{Aprendizaje y actualización}
 
 \begin{itemize}
-  \item \textbf{Redundancia:} una afirmación con la misma clave $(s, r, o)$ suma evidencia y
+  \item \textbf{Redundancia:} una arista con la misma clave $(s, r, o)$ suma evidencia y
     sube su confianza; no se duplica.
   \item \textbf{Contradicción:} si $r$ admite un solo valor y aparecen dos objetos, se forma un
     conjunto en conflicto que se resuelve por confianza ponderada por fuente y por fecha. Nada
     se borra: lo anterior queda cerrado con $t_1$.
   \item \textbf{Revisión:} una respuesta juzgada como mala baja la confianza de las
-    afirmaciones que usó, igual que hoy \file{feedback} baja la fuerza de los enlaces.
+    aristas que usó, igual que hoy \file{feedback} baja la fuerza de los enlaces.
   \item \textbf{Consolidación:} al dormir se recorren los episodios nuevos, se unen las
-    afirmaciones repetidas, se detectan conflictos, se poda lo débil, se recalculan las
+    aristas repetidas, se detectan conflictos, se poda lo débil, se recalculan las
     abstracciones y se compacta el almacén. Extiende \file{Memory::consolidate}.
 \end{itemize}
 
 \subsection{Eficiencia}
 
 \begin{itemize}
-  \item Adyacencia en formato CSR, ordenada por $(s, r)$; campos en arreglos separados; textos
+  \item Una adyacencia en formato CSR por capa, así que recorrer una capa no lee las otras; campos en arreglos separados; textos
     guardados una vez y referidos por identificador.
   \item Escrituras en un búfer delta que se fusiona al consolidar.
   \item Identificadores de 32 bits, confianza de 8 bits y vectores en int8.
@@ -600,7 +620,7 @@ recorrido completo actual (\file{nearest}) cuesta $\bigO{N d}$ y es la línea ba
 \subsection{Evaluación capaz de refutar el diseño}
 
 \begin{hipotesis}\label{hip:ast}
-  A igual latencia, el AST supera a la búsqueda por vectores con filtro por relación en
+  A igual latencia, el MAS supera a la búsqueda por vectores con filtro por relación en
   exactitud de preguntas de dos o más saltos, y su latencia crece de forma sublineal con $N$.
 \end{hipotesis}
 
@@ -635,7 +655,7 @@ Banco del escalamiento algorítmico & No sirve: sus 4B preentrenados impiden atr
 \end{table}
 
 El banco de pruebas es el GPT propio de 36 M, donde se controlan datos, FLOPs y tamaño. El
-experimento \emph{36 M con AST frente a unos 144 M sin AST, a igual cómputo} mide escalamiento
+experimento \emph{36 M con MAS frente a unos 144 M sin MAS, a igual cómputo} mide escalamiento
 algorítmico y cabe en Kaggle sin costo.
 
 % =============================================================
@@ -653,7 +673,7 @@ muestra la integración propuesta.
     >=stealth, node distance=1.2cm and 2.2cm]
   \node[box] (msg) {Mensaje};
   \node[box, right=of msg] (mind) {Mind (C++)\\ánimo y foco};
-  \node[box, right=of mind] (ast) {AST (C++)\\grafo y episodios};
+  \node[box, right=of mind] (ast) {MAS (C++)\\grafo y episodios};
   \node[box, below=of mind] (voz) {Voz\\sin estado};
   \node[box, below=of ast] (cons) {Consolidador\\único escritor};
   \draw[->] (msg) -- (mind);
@@ -663,16 +683,16 @@ muestra la integración propuesta.
   \draw[->] (mind.south east) -- node[below, sloped, font=\small] {episodios} (cons.north west);
   \draw[->] (cons) -- node[right, font=\small] {al dormir} (ast);
 \end{tikzpicture}}
-\caption{Integración propuesta. El Mind es dueño del ánimo y de la memoria de trabajo; el AST,
+\caption{Integración propuesta. El Mind es dueño del ánimo y de la memoria de trabajo; el MAS,
   del grafo y de los episodios; la voz no guarda estado.}\label{fig:integracion}
 \end{figure}
 
 \begin{itemize}
   \item Los contratos son JSON con un campo de versión.
-  \item Si el AST no responde a tiempo, el Mind sigue sin hechos y lo marca.
-  \item La voz nunca escribe en el AST.
+  \item Si el MAS no responde a tiempo, el Mind sigue sin hechos y lo marca.
+  \item La voz nunca escribe en el MAS.
   \item Una arquitectura modular permite medir y ablacionar cada pieza, y mantiene el Mind y el
-    AST en CPU.
+    MAS en CPU.
 \end{itemize}
 
 % =============================================================
@@ -691,7 +711,7 @@ GPU (no u ocasional). El \file{ROADMAP.md} del repositorio lleva el mismo plan c
 
 \begin{plan}{Fase 0: estado real}
 F0.1 & \file{docs/estado-real.md} desde esta auditoría & Cada componente marcado & n/a & 1 & B & no \\
-F0.2 & Qué significa AST y su hipótesis refutable & Un párrafo & n/a & 1 & B & no \\
+F0.2 & Hipótesis refutable del MAS & Un párrafo & n/a & 1 & B & no \\
 F0.3 & \file{Makefile} con \texttt{make test} (hecho) & Pasa desde un clon limpio & n/a & 1 & B & no \\
 F0.4 & \file{run.json} por corrida & Dos corridas iguales coinciden & F0.3 & 2 & B & no \\
 \end{plan}
@@ -712,29 +732,29 @@ F2.4 & GPT v2 completo & Bits por byte & F0.4 & 2 & B & oc. \\
 F2.5 & Escalera de 3 tamaños & Curva de pérdida y cómputo & F2.4 & 2 & M & oc. \\
 \end{plan}
 
-\begin{plan}{Fase 3: AST en papel}
-F3.1 & \file{docs/ast-spec.md} & Tipos, invariantes y costos & F0.2 & 1 & M & no \\
+\begin{plan}{Fase 3: MAS en papel}
+F3.1 & \file{docs/mas-spec.md} & Tipos, invariantes y costos & F0.2 & 1 & M & no \\
 F3.2 & Mundo sintético con semilla & Preguntas de 1 a 4 saltos & F3.1 & 1 & M & no \\
 F3.3 & Cuatro líneas base & Costo por recuperación correcta & F3.2 & 1 & M & no \\
 \end{plan}
 
-\begin{plan}{Fase 4: AST en C++}
-F4.1 & \file{src/ast/store.hpp} con CSR & Pruebas de agregar y recorrer & F3.1 & 1 & M & no \\
+\begin{plan}{Fase 4: MAS en C++}
+F4.1 & \file{src/mas/store.hpp} con CSR & Pruebas de agregar y recorrer & F3.1 & 1 & M & no \\
 F4.2 & \cref{alg:recuperacion} & Exactitud contra F3.3 & F4.1 & 1 & A & no \\
 F4.3 & Confianza, tiempo y conflictos & Casos sembrados & F4.1 & 2 & M & no \\
 F4.4 & Consolidación & Nada correcto se pierde & F4.3 & 2 & M & no \\
 F4.5 & $N$ de $10^{3}$ a $10^{6}$ & Latencia sublineal & F4.2 & 1 & M & no \\
 \end{plan}
 
-\begin{plan}{Fase 5: Mind y AST}
-F5.1 & \file{Memory} pasa al AST & \file{test_mind} intacto & F4.1 & 1 & M & no \\
+\begin{plan}{Fase 5: Mind y MAS}
+F5.1 & \file{Memory} pasa al MAS & \file{test_mind} intacto & F4.1 & 1 & M & no \\
 F5.2 & $k$ y $h$ desde el ánimo; JSON v2 & Ablación como F2.1 & F4.2 & 2 & M & no \\
 F5.3 & Juicios cambian la confianza & Prueba guionada & F4.3 & 2 & B & no \\
 \end{plan}
 
 \begin{plan}{Fase 6: voz}
 F6.1 & GPT v2 con y sin hechos & Exactitud en hechos & F2.4, F5.2 & 1 & M & oc. \\
-F6.2 & 36 M con AST frente a 144 M sin AST & Tabla con 3 semillas & F6.1, F2.5 & 1 & A & oc. \\
+F6.2 & 36 M con MAS frente a 144 M sin MAS & Tabla con 3 semillas & F6.1, F2.5 & 1 & A & oc. \\
 F6.3 & Lo mismo con Qwen congelado & Tabla aparte & F5.2 & 3 & M & no \\
 \end{plan}
 
@@ -744,7 +764,7 @@ F7.2 & Abstracciones al dormir & Menos nodos por consulta & F7.1 & 3 & A & no \\
 \end{plan}
 
 \begin{plan}{Fase 8: validar el escalamiento}
-F8.1 & F6.2 con 3 tamaños de modelo y de memoria & Ley de potencia con y sin AST & F6.2 & 2 & A & oc. \\
+F8.1 & F6.2 con 3 tamaños de modelo y de memoria & Ley de potencia con y sin MAS & F6.2 & 2 & A & oc. \\
 F8.2 & Informe con resultados negativos & Sección del preprint & F8.1 & 2 & M & no \\
 \end{plan}
 
@@ -760,21 +780,21 @@ horas gratuitas de Kaggle: la línea base completa se estimó en unas 7,5 horas 
 \textbf{Después:} F1.4, F1.5, F2.1, F2.2, F3.2, F3.3, F4.1, F4.2 y F2.4.
 
 \textbf{No empezar todavía:} MoE, kernels propios, Vulkan, pesos dinámicos, F7.2, la fase 8 y
-las jerarquías del AST antes de que funcione la recuperación plana.
+las jerarquías del MAS antes de que funcione la recuperación plana.
 
 \subsection*{Las diez primeras tareas}
 
 \begin{enumerate}
-  \item Escribir en una frase qué significa AST y qué resultado haría abandonarlo.
+  \item Escribir en una frase qué resultado haría abandonar el MAS.
   \item Escribir las 20 frases de \file{data/eval_chat.txt}.
   \item Implementar \file{src/eval_chat.cpp} y anotar el primer puntaje.
   \item Agregar \file{--fixed-mood} al Mind y medir de nuevo.
   \item Apagar una variable de ánimo a la vez: 8 corridas con 5 semillas.
   \item Medir la latencia por etapa con \file{src/bench_mind.cpp}.
-  \item Escribir la primera página de \file{docs/ast-spec.md}: nodo, afirmación y episodio.
+  \item Escribir la primera página de \file{docs/mas-spec.md}: capa, nodo, arista y episodio.
   \item Escribir el generador sintético con 1.000 entidades y 50 preguntas de uno y dos saltos.
   \item Correr la línea base por vectores sobre esas preguntas: exactitud y latencia.
-  \item Escribir \file{src/ast/store.hpp} mínimo con sus pruebas.
+  \item Escribir \file{src/mas/store.hpp} mínimo con sus pruebas.
 \end{enumerate}
 
 % =============================================================
@@ -791,7 +811,7 @@ las jerarquías del AST antes de que funcione la recuperación plana.
   \item \textbf{Qué falta para demostrarlo.} Evaluaciones, ablaciones con presupuesto igual y
     el experimento F6.2 sobre el GPT propio.
   \item \textbf{Qué implementar primero.} Las mediciones F1.1 a F1.3 y la ablación F2.1, antes
-    del AST.
+    del MAS.
   \item \textbf{Qué evitar.} MoE, kernels, pesos dinámicos, jerarquías prematuras y cualquier
     conclusión que use la capacidad de Qwen como propia.
 \end{enumerate}
