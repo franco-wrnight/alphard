@@ -1,0 +1,16 @@
+{
+ "id": "mightyws/alphard-lora-v1-train",
+ "title": "alphard-lora-v1-train",
+ "code_file": "alphard_lora_v1.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_internet": true,
+ "machine_shape": "NvidiaTeslaT4",
+ "dataset_sources": [
+  "mightyws/alphard-lora-v1"
+ ],
+ "competition_sources": [],
+ "kernel_sources": []
+}
