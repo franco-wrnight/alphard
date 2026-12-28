@@ -129,10 +129,11 @@ def train(a):
 
     voice.model.train()
     t0 = last = time.time()
-    skipped, vl, bpb = 0, nan, nan
+    skipped, vl, bpb, seen = 0, nan, nan, 0
     for it in range(start + 1, steps + 1):
         micro = [[examples[i] for i in next(gen)] for _ in range(a.accum)]
         n_all = sum(sum(e.mask) for m in micro for e in m)  # tokens con loss en todo el paso
+        seen += sum(len(e.ids) for m in micro for e in m)
         total, ntok = 0.0, 0
         for m in micro:
             per_tok = voice.nll(m)
@@ -151,9 +152,13 @@ def train(a):
         every = 1 if a.tiny else 10
         if it % every == 0:
             note = f" · {skipped} saltados por fp16" if skipped else ""
-            print(f"paso {it:5d}/{steps} · loss {train_loss:.3f} · {(time.time() - last) / every:.1f} s/paso{note}",
-                  flush=True)
-            last = time.time()
+            # Input tokens per second (padding excluded) and peak VRAM since the last print.
+            vram = torch.cuda.max_memory_allocated() / 2**30 if device == "cuda" else 0.0
+            print(f"paso {it:5d}/{steps} · loss {train_loss:.3f} · {(time.time() - last) / every:.1f} s/paso"
+                  f" · {seen / (time.time() - last):.0f} tok/s · {vram:.1f} GB{note}", flush=True)
+            if device == "cuda":
+                torch.cuda.reset_peak_memory_stats()
+            last, seen = time.time(), 0
 
         out_of_time = a.max_hours and time.time() - t0 > a.max_hours * 3600
         if it % a.eval_every == 0 or it == steps or out_of_time:
