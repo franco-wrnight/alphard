@@ -35,9 +35,11 @@ P = prioridad (1 alta); D = dificultad (B, M, A); GPU: no u ocasional.
 | | ID | Tarea | Hecho cuando | P | D | GPU | Quién |
 |---|---|---|---|---|---|---|---|
 | [ ] | F0.1 | `docs/estado-real.md` desde la auditoría del informe | Cada componente marcado completo, parcial o planeado | 1 | B | no | Claude |
-| [ ] | F0.2 | Hipótesis del MAS en una frase refutable (el nombre ya está: mapa de abstracciones semánticas) | Párrafo en el informe | 1 | B | no | Franco |
+| [x] | F0.2 | Nombre (mapa de abstracciones semánticas) e hipótesis del MAS | Hipótesis abajo | 1 | B | no | Franco |
 | [x] | F0.3 | `Makefile` con `make test` | Corre todas las pruebas desde un clon limpio | 1 | B | no | Claude |
 | [ ] | F0.4 | `run.json` por corrida: commit, configuración, datos y semilla | Dos corridas iguales dan el mismo archivo | 2 | B | no | Claude |
+
+**Hipótesis del MAS:** Recorriendo solo las capas que pide la consulta, el MAS responde preguntas de dos o más saltos con más aciertos que la búsqueda por vectores, con la misma latencia. Si no gana, o si su latencia crece en proporción al tamaño del grafo, se descarta.
 
 ## Fase 1: medir
 
@@ -124,16 +126,15 @@ hay un incendio en mi casa | - | + | fuego, bomberos, humo, llamas
 
 ## Ahora
 
-1. Escribir en una frase qué resultado haría abandonar el MAS (F0.2).
-2. Escribir las 20 frases de `data/eval_chat.txt` (F1.1).
-3. Implementar `src/eval_chat.cpp` y anotar el primer X/20 (F1.2).
-4. Flag `--fixed-mood` en el Mind (todo en su base) y medir de nuevo (F2.1).
-5. Apagar una variable a la vez: 8 corridas × 5 semillas (F2.1).
-6. Medir la latencia por etapa con `bench_mind` (F1.3).
-7. Página 1 de `docs/mas-spec.md`: capa, nodo, arista, episodio y sus campos (F3.1).
-8. Generador sintético: 1.000 entidades y 50 preguntas de 1 y 2 saltos (F3.2).
-9. Línea base por vectores sobre esas 50 preguntas: exactitud y latencia (F3.3).
-10. `src/mas/store.hpp` mínimo con sus pruebas (F4.1).
+1. Escribir las 20 frases de `data/eval_chat.txt` (F1.1).
+2. Implementar `src/eval_chat.cpp` y anotar el primer X/20 (F1.2).
+3. Flag `--fixed-mood` en el Mind (todo en su base) y medir de nuevo (F2.1).
+4. Apagar una variable a la vez: 8 corridas × 5 semillas (F2.1).
+5. Medir la latencia por etapa con `bench_mind` (F1.3).
+6. Página 1 de `docs/mas-spec.md`: capa, nodo, arista, episodio y sus campos (F3.1).
+7. Generador sintético: 1.000 entidades y 50 preguntas de 1 y 2 saltos (F3.2).
+8. Línea base por vectores sobre esas 50 preguntas: exactitud y latencia (F3.3).
+9. `src/mas/store.hpp` mínimo con sus pruebas (F4.1).
 
 ## No empezar todavía
 

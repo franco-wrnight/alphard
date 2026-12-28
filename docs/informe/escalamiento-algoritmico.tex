@@ -620,8 +620,7 @@ recorrido completo actual (\file{nearest}) cuesta $\bigO{N d}$ y es la línea ba
 \subsection{Evaluación capaz de refutar el diseño}
 
 \begin{hipotesis}\label{hip:ast}
-  A igual latencia, el MAS supera a la búsqueda por vectores con filtro por relación en
-  exactitud de preguntas de dos o más saltos, y su latencia crece de forma sublineal con $N$.
+  Recorriendo solo las capas que pide la consulta, el MAS responde preguntas de dos o más saltos con más aciertos que la búsqueda por vectores, con la misma latencia. Si no gana, o si su latencia crece en proporción al tamaño del grafo, se descarta.
 \end{hipotesis}
 
 El experimento usa un mundo sintético con semilla: $N$ entidades, relaciones de uno y de
@@ -711,7 +710,7 @@ GPU (no u ocasional). El \file{ROADMAP.md} del repositorio lleva el mismo plan c
 
 \begin{plan}{Fase 0: estado real}
 F0.1 & \file{docs/estado-real.md} desde esta auditoría & Cada componente marcado & n/a & 1 & B & no \\
-F0.2 & Hipótesis refutable del MAS & Un párrafo & n/a & 1 & B & no \\
+F0.2 & Nombre e hipótesis del MAS (hecho) & \cref{hip:ast} & n/a & 1 & B & no \\
 F0.3 & \file{Makefile} con \texttt{make test} (hecho) & Pasa desde un clon limpio & n/a & 1 & B & no \\
 F0.4 & \file{run.json} por corrida & Dos corridas iguales coinciden & F0.3 & 2 & B & no \\
 \end{plan}
@@ -782,10 +781,9 @@ horas gratuitas de Kaggle: la línea base completa se estimó en unas 7,5 horas 
 \textbf{No empezar todavía:} MoE, kernels propios, Vulkan, pesos dinámicos, F7.2, la fase 8 y
 las jerarquías del MAS antes de que funcione la recuperación plana.
 
-\subsection*{Las diez primeras tareas}
+\subsection*{Las primeras tareas}
 
 \begin{enumerate}
-  \item Escribir en una frase qué resultado haría abandonar el MAS.
   \item Escribir las 20 frases de \file{data/eval_chat.txt}.
   \item Implementar \file{src/eval_chat.cpp} y anotar el primer puntaje.
   \item Agregar \file{--fixed-mood} al Mind y medir de nuevo.
