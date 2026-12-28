@@ -192,12 +192,11 @@ inline std::string join_words(const std::vector<std::string>& w) {
     }
     return out;
 }
-
-// La plantilla depende del ánimo; las palabras las eligió el modelo.
+// output phrase from mood state, model
 inline std::string phrase(MoodState state, const std::vector<std::string>& words, bool surprised, std::mt19937& gen) {
     if (words.empty()) return "Mmm… no sé qué decir de eso.";
     const std::string all = join_words(words);
-    const std::string first = words[0];
+    const std::string& first = words[0];
     std::vector<std::string> options;
     switch (state) {
         case MoodState::Serene:

@@ -1,8 +1,4 @@
-// Conversa con el personaje.
 // Uso: ./chat ../models/full/vectors.txt
-// En la misma carpeta: vocab.tsv y forms.tsv (lectura), mood.txt y memories.tsv (se guardan solos).
-// Escribe lo que quieras. "bien" o "mal" juzgan su última respuesta.
-// Comandos: /status /set NOMBRE VALOR /memories /sleep /reset /debug /help /exit
 #include <cmath>
 #include <fstream>
 #include <iomanip>
