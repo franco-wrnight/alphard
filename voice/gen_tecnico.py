@@ -153,6 +153,7 @@ def parse_args():
     p.add_argument("--workers", type=int, default=3)
     p.add_argument("--model", default=WRITER, help='quién resuelve; "openrouter:<id>" va por OpenRouter')
     p.add_argument("--translator", default=ASKER)
+    p.add_argument("--sin-generados", action="store_true", help="matemáticas solo de NuminaMath (sin los estilo ramo)")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--think", default=os.path.join(ROOT, "src", "think"))
     p.add_argument("--vectors", default=os.path.join(ROOT, "models", "full", "vectors.txt"))
@@ -165,8 +166,8 @@ def load_problems(a):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             return [json.loads(line) for line in f]
-    items = problems(a.area, round(a.n * 4), a.seed, ask=lambda p: ask(a.model, [{"role": "user", "content": p}],
-                                                                         3000, 0.9))
+    gen = None if a.sin_generados else (lambda p: ask(a.model, [{"role": "user", "content": p}], 3000, 0.9))
+    items = problems(a.area, round(a.n * 4), a.seed, ask=gen)
     with open(path, "w", encoding="utf-8") as f:
         f.writelines(json.dumps(i, ensure_ascii=False) + "\n" for i in items)
     return items

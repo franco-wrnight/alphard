@@ -146,5 +146,5 @@ def problems(area, n, seed=0, ask=None):
         return _codeforces(area, rng, n)
     if area == "ia_ml":
         return generated(area, n, ask, seed=seed)
-    n_gen = n // 3
-    return _numina(area, rng, n - n_gen) + generated(area, n_gen, ask, seed=seed)
+    n_gen = n // 3 if ask else 0  # sin ask, solo NuminaMath
+    return _numina(area, rng, n - n_gen) + (generated(area, n_gen, ask, seed=seed) if n_gen else [])
